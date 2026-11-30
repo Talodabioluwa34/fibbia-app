@@ -27,7 +27,7 @@ Fibbia replaces unstructured note walls with calm, zero-telemetry on-device stor
   - Random 256-bit `Vault DEK` encrypts the `SQLCipher` database and wraps cleanly under Master KEK, a 256-bit Recovery Key, and hardware-backed iOS Keychain / Android Keystore (`BIOMETRY_CURRENT_SET`).
   - Separate `MDEK` subkey (`HKDF(Vault DEK, Second-Lock Salt + Second PIN KDF)`) isolates private media even when the main vault is unlocked.
 - **Device & Clipboard Hygiene:**
-  - `FLAG_SECURE` on Android + immediate `AppState` privacy veil in App Switcher.
+  - `FLAG_SECURE` on Android + immediate `0ms` `AppState` privacy veil in App Switcher.
   - `android:allowBackup="false"` + iOS `NSURLIsExcludedFromBackupKey` & `NSFileProtectionComplete`.
   - Android 13+ `isSensitive` clipboard flag and automatic 30-second hash-checked clipboard clearing.
 
@@ -35,13 +35,13 @@ Read the full specifications in [`docs/PRD.md`](./docs/PRD.md), [`docs/ARCHITECT
 
 ---
 
-## Visual System
+## Visual, Motion & Copy System
 
 - **Brand Accent:** `#FF8232` across Dark-default (`#0A0A0B` canvas) and full Light parity (`#F7F5F2` canvas, WCAG-verified `#B84700` Light interactive accent).
-- **Typography:** `Plus Jakarta Sans` for UI copy and `JetBrains Mono` (`tabular-nums`) for account numbers, masked cards, PINs, and 2FA codes.
-- **Icons:** `phosphor-react-native`.
+- **Typography & Icons:** `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`) paired with `phosphor-react-native` (`regular` / `fill`) across 5 purpose-built surfaces and `>= 48x48dp` touch targets.
+- **Motion & Copy:** `0ms` security cuts paired with `80ms` tactile feedback (`docs/MOTION-SYSTEM.md`) and calm, exact microcopy (`docs/COPY.md`).
 
-Full token tables and contrast ratios are documented in [`docs/DESIGN-SYSTEM.md`](./docs/DESIGN-SYSTEM.md).
+Full design specs live in [`docs/DESIGN-SYSTEM.md`](./docs/DESIGN-SYSTEM.md), [`docs/MOTION-SYSTEM.md`](./docs/MOTION-SYSTEM.md), and [`docs/COPY.md`](./docs/COPY.md).
 
 ---
 
@@ -55,7 +55,9 @@ fibbia-app/
 ├── docs/
 │   ├── ARCHITECTURE.md      # Cryptography, SQLCipher schema & .fibbia snapshot spec
 │   ├── CI-SETUP.md          # Ready CI & EAS workflow configs (needs GitHub workflow OAuth scope)
-│   ├── DESIGN-SYSTEM.md     # Locked Dark/Light palette tokens, WCAG pairs & typography
+│   ├── COPY.md              # Canonical v1 screen, sheet, error & toast copy
+│   ├── DESIGN-SYSTEM.md     # Full Dark/Light tokens, 4pt/8pt space, radius, typography & 5 surfaces
+│   ├── MOTION-SYSTEM.md     # Motion tokens, 0ms security cuts & reduced-motion contract
 │   ├── PRD.md               # Product requirements, 4-tab IA & core security flows
 │   └── ROADMAP.md           # Phased implementation & store-readiness milestones
 ├── app/                     # [Phase 0+] Expo Router routes (auth gate + 4 main tabs + Second Lock)
@@ -65,7 +67,7 @@ fibbia-app/
 │   │   ├── storage/         # [Phase 0+] SQLCipher repository & atomic .enc blob store
 │   │   └── backup/          # [Phase 0+] BackupProvider adapter, .fibbia packer & Google Drive v3
 │   ├── features/            # [Phase 1+] banks, logins, private-media, backup-and-lock
-│   └── theme/               # [Phase 0+] Typed Light/Dark design tokens & typography scale
+│   └── theme/               # [Phase 0+] Typed Light/Dark design, spacing, motion & type tokens
 ├── .env.example             # Google Drive OAuth client ID placeholders
 ├── CONTRIBUTING.md          # Engineering rules, commit conventions & verification gates
 └── SECURITY.md              # Threat boundaries & private vulnerability reporting

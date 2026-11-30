@@ -35,7 +35,7 @@ jobs:
 
       - name: Verify baseline security and governance files exist
         run: |
-          for file in LICENSE README.md SECURITY.md CONTRIBUTING.md .gitignore .env.example .editorconfig .gitattributes .nvmrc docs/ARCHITECTURE.md docs/DESIGN-SYSTEM.md docs/PRD.md docs/ROADMAP.md; do
+          for file in LICENSE README.md SECURITY.md CONTRIBUTING.md .gitignore .env.example .editorconfig .gitattributes .nvmrc docs/ARCHITECTURE.md docs/DESIGN-SYSTEM.md docs/MOTION-SYSTEM.md docs/COPY.md docs/PRD.md docs/ROADMAP.md; do
             if [ ! -s "$file" ]; then
               echo "ERROR: Missing or empty required file: $file"
               exit 1

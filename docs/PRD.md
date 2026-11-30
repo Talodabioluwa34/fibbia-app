@@ -28,6 +28,7 @@ Storing sensitive credentials inside general note apps forces account numbers, c
 - Standalone unstructured Secure Notes module (records keep optional per-item encrypted notes instead)
 - Identity document scans or crypto seed phrase templates
 - Native OS Autofill credential provider extensions (v1 uses 1-tap masked copy + 30s hash-checked clipboard auto-clear)
+- Alternate/discreet launcher icon & app-name swapping (evaluated for Phase 2; v1 ships optional Discreet Tab Mode hiding `Private` inside `Backup & Lock`)
 - Shared family/team vaults or custom backend sync servers
 - Any third-party analytics, attribution, ad, or heap-dump crash SDKs
 
