@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/Talodabioluwa34/fibbia-app/security/advisories/new
+    about: Never open a public issue for cryptographic, lock-bypass, or data-leak bugs.
+  - name: Product Requirements (PRD)
+    url: https://github.com/Talodabioluwa34/fibbia-app/blob/main/docs/PRD.md
+    about: Review v1 scope boundaries, 4-tab IA, and core security flows.
+  - name: Technical Architecture
+    url: https://github.com/Talodabioluwa34/fibbia-app/blob/main/docs/ARCHITECTURE.md
+    about: Review Fibbia key hierarchy, SQLCipher schema, and .fibbia snapshot format.

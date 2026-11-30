@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Fibbia (non-security issues only)
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **SECURITY WARNING:**
+        - **Do not** open a public issue for security vulnerabilities — use **Security Advisories** instead.
+        - **Do not** attach real screenshots containing bank details, passwords, 2FA codes, private photos, or real `.fibbia` backup files.
+  - type: input
+    id: version
+    attributes:
+      label: App Version / Commit Hash
+      description: Version, EAS build number, or commit SHA under test
+      placeholder: e.g., phase0-spike (commit a1b2c3d)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System / Build Type
+      options:
+        - Android Physical Device (Custom Dev Client / Release)
+        - Android Emulator (Custom Dev Client)
+        - iOS Physical Device (Custom Dev Client / TestFlight)
+        - iOS Simulator (Custom Dev Client)
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction_steps
+    attributes:
+      label: Steps to Reproduce
+      description: Step-by-step actions to trigger the issue using test/dummy fixtures only
+      placeholder: |
+        1. Unlock vault in Airplane Mode
+        2. Open Banks tab and tap a test card
+        3. Tap Copy CVV and observe clipboard timeout
+    validations:
+      required: true
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual_behavior
+    attributes:
+      label: Actual Behavior
+      description: Include redacted logs or simulator/emulator traces only (strip any test secrets).
+    validations:
+      required: true
