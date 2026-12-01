@@ -1,0 +1,605 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+} from 'react-native';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle,
+  Copy,
+  Eye,
+  EyeSlash,
+  Info,
+  LockSimple,
+  WarningCircle,
+} from 'phosphor-react-native';
+import { useTheme } from '@/theme/ThemeContext';
+import { radius, sizes, spacing, typography } from '@/theme/tokens';
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+interface VaultButtonProps {
+  label: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityLabel?: string;
+}
+
+export function VaultButton({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  loading = false,
+  accessibilityLabel,
+}: VaultButtonProps) {
+  const { colors } = useTheme();
+  const isDisabled = disabled || loading;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      style={({ pressed }) => {
+        const bg =
+          variant === 'primary'
+            ? pressed
+              ? colors.bg.brandPressed
+              : colors.bg.brand
+            : variant === 'secondary'
+              ? pressed
+                ? colors.bg.subtle
+                : colors.bg.surface
+              : variant === 'danger'
+                ? colors.status.dangerBg
+                : pressed
+                  ? colors.bg.subtle
+                  : 'transparent';
+
+        const borderColor =
+          variant === 'primary'
+            ? colors.border.brandEdge
+            : variant === 'secondary'
+              ? colors.border.strong
+              : variant === 'danger'
+                ? colors.status.dangerInk
+                : 'transparent';
+
+        return [
+          styles.buttonBase,
+          {
+            backgroundColor: bg,
+            borderColor,
+            borderWidth: variant === 'ghost' ? 0 : 1,
+            opacity: isDisabled ? 0.45 : pressed ? 0.96 : 1,
+            transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
+          },
+        ];
+      }}
+    >
+      {loading ? (
+        <ActivityIndicator
+          size="small"
+          color={variant === 'primary' ? colors.text.onBrand : colors.text.primary}
+        />
+      ) : (
+        <Text
+          style={[
+            typography.bodyStrong,
+            {
+              color:
+                variant === 'primary'
+                  ? colors.text.onBrand
+                  : variant === 'ghost'
+                    ? colors.text.brand
+                    : variant === 'danger'
+                      ? colors.text.danger
+                      : colors.text.primary,
+            },
+          ]}
+        >
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+interface TopHeaderProps {
+  title: string;
+  onBack?: () => void;
+  rightElement?: React.ReactNode;
+}
+
+export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.header,
+        {
+          backgroundColor: colors.bg.canvas,
+          borderBottomColor: colors.border.default,
+        },
+      ]}
+    >
+      <View style={styles.headerLeft}>
+        {onBack ? (
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={styles.hitTarget48}
+          >
+            <ArrowLeft size={24} weight="regular" color={colors.icon.default} />
+          </Pressable>
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={[
+            typography.section,
+            {
+              color: colors.text.primary,
+              marginLeft: onBack ? 0 : spacing[4],
+              flexShrink: 1,
+            },
+          ]}
+        >
+          {title}
+        </Text>
+      </View>
+      {rightElement ? <View style={styles.headerRight}>{rightElement}</View> : null}
+    </View>
+  );
+}
+
+export function StepProgress({
+  step,
+  total = 4,
+  caption,
+}: {
+  step: number;
+  total?: number;
+  caption?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: spacing[2], width: '100%' }}>
+      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+        {Array.from({ length: total }, (_, idx) => (
+          <View
+            key={idx}
+            style={{
+              flex: 1,
+              height: 3,
+              borderRadius: radius.full,
+              backgroundColor: idx + 1 <= step ? colors.bg.brand : colors.bg.subtle,
+            }}
+          />
+        ))}
+      </View>
+      <Text style={[typography.caption, { color: colors.text.secondary }]}>
+        {caption ?? `Step ${step} of ${total}`}
+      </Text>
+    </View>
+  );
+}
+
+interface VaultInputProps extends TextInputProps {
+  label: string;
+  secret?: boolean;
+  error?: string | null;
+}
+
+export function VaultInput({
+  label,
+  secret = false,
+  error = null,
+  style,
+  ...rest
+}: VaultInputProps) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(!secret);
+
+  const borderColor = error
+    ? colors.status.dangerInk
+    : focused
+      ? colors.border.focus
+      : colors.border.input;
+
+  return (
+    <View style={{ gap: spacing[2], width: '100%' }}>
+      <Text style={[typography.label, { color: colors.text.secondary }]}>{label}</Text>
+      <View
+        style={[
+          styles.inputBox,
+          {
+            backgroundColor: colors.bg.surface,
+            borderColor,
+            borderWidth: focused || error ? 1.5 : 1,
+          },
+        ]}
+      >
+        <TextInput
+          {...rest}
+          secureTextEntry={secret && !revealed}
+          onFocus={(e) => {
+            setFocused(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            rest.onBlur?.(e);
+          }}
+          placeholderTextColor={colors.text.tertiary}
+          style={[
+            secret ? typography.monoSecret : typography.body,
+            {
+              flex: 1,
+              color: colors.text.primary,
+              paddingVertical: spacing[3],
+              paddingLeft: spacing[4],
+              paddingRight: secret ? spacing[1] : spacing[4],
+            },
+            style,
+          ]}
+        />
+        {secret ? (
+          <Pressable
+            onPress={() => setRevealed((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? `Hide ${label}` : `Show ${label}`}
+            style={styles.hitTarget48}
+          >
+            {revealed ? (
+              <EyeSlash size={20} weight="regular" color={colors.icon.default} />
+            ) : (
+              <Eye size={20} weight="regular" color={colors.icon.default} />
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {error ? (
+        <Text style={[typography.label, { color: colors.text.danger }]}>{error}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function ActionPill({
+  label,
+  copied = false,
+  onPress,
+}: {
+  label: string;
+  copied?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          backgroundColor: copied ? colors.status.successBg : colors.bg.subtle,
+          borderColor: copied ? colors.status.successInk : colors.border.default,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      {copied ? (
+        <Check size={16} weight="bold" color={colors.status.successInk} />
+      ) : (
+        <Copy size={16} weight="regular" color={colors.icon.default} />
+      )}
+      <Text
+        style={[
+          typography.label,
+          { color: copied ? colors.status.successInk : colors.text.primary },
+        ]}
+      >
+        {copied ? 'Copied' : label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function ToggleSwitch({
+  value,
+  onValueChange,
+  locked = false,
+  accessibilityLabel,
+}: {
+  value: boolean;
+  onValueChange?: (next: boolean) => void;
+  locked?: boolean;
+  accessibilityLabel: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      disabled={locked}
+      onPress={() => onValueChange?.(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled: locked }}
+      style={styles.hitTarget48}
+    >
+      <View
+        style={[
+          styles.switchTrack,
+          {
+            backgroundColor: value ? colors.bg.brand : colors.bg.subtle,
+            borderColor: value ? colors.border.brandEdge : colors.border.strong,
+            opacity: locked ? 0.72 : 1,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.switchThumb,
+            {
+              backgroundColor: value ? colors.text.onBrand : colors.text.primary,
+              transform: [{ translateX: value ? 20 : 0 }],
+            },
+          ]}
+        >
+          {locked ? <LockSimple size={12} weight="regular" color={colors.text.primary} /> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export function StatusBanner({
+  tone,
+  message,
+  actionLabel,
+  onAction,
+}: {
+  tone: 'warning' | 'success' | 'danger' | 'info';
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const { colors } = useTheme();
+  const map = {
+    warning: {
+      bg: colors.status.warningBg,
+      ink: colors.status.warningInk,
+      Icon: WarningCircle,
+    },
+    success: {
+      bg: colors.status.successBg,
+      ink: colors.status.successInk,
+      Icon: CheckCircle,
+    },
+    danger: {
+      bg: colors.status.dangerBg,
+      ink: colors.status.dangerInk,
+      Icon: WarningCircle,
+    },
+    info: {
+      bg: colors.status.infoBg,
+      ink: colors.status.infoInk,
+      Icon: Info,
+    },
+  }[tone];
+
+  const IconComp = map.Icon;
+
+  return (
+    <View
+      style={[
+        styles.banner,
+        { backgroundColor: map.bg, borderColor: map.ink },
+      ]}
+    >
+      <IconComp size={20} weight="fill" color={map.ink} />
+      <Text style={[typography.label, { flex: 1, color: map.ink }]}>{message}</Text>
+      {actionLabel && onAction ? (
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="button"
+          style={{ paddingHorizontal: spacing[2], paddingVertical: spacing[1], minHeight: 36, justifyContent: 'center' }}
+        >
+          <Text style={[typography.label, { color: map.ink }]}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function CopyToast({
+  message,
+  secondsLeft,
+  onClearNow,
+}: {
+  message: string | null;
+  secondsLeft: number;
+  onClearNow: () => void;
+}) {
+  const { colors } = useTheme();
+  if (!message) return null;
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.toast,
+        {
+          backgroundColor: colors.bg.surfaceElevated,
+          borderColor: colors.border.strong,
+        },
+      ]}
+    >
+      <CheckCircle size={18} weight="fill" color={colors.status.successInk} />
+      <Text style={[typography.caption, { color: colors.text.primary, flexShrink: 1 }]}>
+        {message} · Clears in {secondsLeft}s
+      </Text>
+      <Pressable
+        onPress={onClearNow}
+        accessibilityRole="button"
+        accessibilityLabel="Clear clipboard now"
+        style={{ paddingHorizontal: spacing[2], minHeight: 36, justifyContent: 'center' }}
+      >
+        <Text style={[typography.caption, { color: colors.text.brand }]}>Clear now</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function PinSlotRow({
+  value,
+  error = false,
+}: {
+  value: string;
+  error?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing[2], width: '100%' }}>
+      {Array.from({ length: 6 }, (_, idx) => {
+        const filled = idx < value.length;
+        const isCurrent = idx === value.length;
+        return (
+          <View
+            key={idx}
+            style={[
+              styles.pinBox,
+              {
+                backgroundColor: colors.bg.canvas,
+                borderColor: error
+                  ? colors.status.warningInk
+                  : isCurrent
+                    ? colors.border.focus
+                    : colors.border.input,
+                borderWidth: error || isCurrent ? 1.5 : 1,
+              },
+            ]}
+          >
+            {filled ? (
+              <View
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: radius.full,
+                  backgroundColor: error ? colors.status.warningInk : colors.text.primary,
+                }}
+              />
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  buttonBase: {
+    minHeight: sizes.button,
+    width: '100%',
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing[5],
+  },
+  header: {
+    minHeight: sizes.rowMin,
+    width: '100%',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingRight: spacing[2],
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    paddingLeft: spacing[1],
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  hitTarget48: {
+    minWidth: sizes.touchMin,
+    minHeight: sizes.touchMin,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputBox: {
+    minHeight: sizes.input,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pill: {
+    minHeight: 40,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingHorizontal: spacing[3],
+  },
+  switchTrack: {
+    width: 50,
+    height: 30,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  banner: {
+    width: '100%',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  toast: {
+    borderRadius: radius.full,
+    borderWidth: 1,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    alignSelf: 'center',
+  },
+  pinBox: {
+    flex: 1,
+    height: 46,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

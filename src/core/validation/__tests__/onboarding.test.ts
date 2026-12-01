@@ -1,0 +1,50 @@
+import { describe, expect, it } from '@jest/globals';
+import {
+  generateDemoRecoveryWords,
+  validateDualPins,
+  validatePassphrasePair,
+  verifySpotCheckWords,
+} from '../onboarding';
+
+describe('Fibbia onboarding domain guards', () => {
+  it('enforces minimum 10-character passphrase and matching confirm field', () => {
+    const shortRes = validatePassphrasePair('abc123', 'abc123');
+    expect(shortRes.valid).toBe(false);
+    expect(shortRes.passphraseError).toContain('at least 10 characters');
+
+    const mismatchRes = validatePassphrasePair('harbor-velvet-canyon', 'wrong-phrase');
+    expect(mismatchRes.valid).toBe(false);
+    expect(mismatchRes.confirmError).toContain("don't match");
+
+    const okRes = validatePassphrasePair('harbor-velvet-canyon', 'harbor-velvet-canyon');
+    expect(okRes.valid).toBe(true);
+    expect(okRes.strengthSegments).toBe(4);
+    expect(okRes.passphraseError).toBeNull();
+    expect(okRes.confirmError).toBeNull();
+  });
+
+  it('validates 24-word recovery key spot-check words #4 and #19', () => {
+    const words = generateDemoRecoveryWords();
+    expect(words).toHaveLength(24);
+
+    const fail = verifySpotCheckWords(words, 4, 'canion', 19, 'prism');
+    expect(fail.ok).toBe(false);
+    expect(fail.firstError).toContain('Word #4');
+    expect(fail.secondError).toBeNull();
+
+    const pass = verifySpotCheckWords(words, 4, 'Canyon ', 19, ' prism');
+    expect(pass.ok).toBe(true);
+    expect(pass.firstError).toBeNull();
+    expect(pass.secondError).toBeNull();
+  });
+
+  it('rejects identical 6-digit Main Vault PIN and Private Space PIN', () => {
+    const same = validateDualPins('482910', '482910');
+    expect(same.valid).toBe(false);
+    expect(same.samePinWarning).toContain('matches your main Vault PIN');
+
+    const distinct = validateDualPins('482910', '910482');
+    expect(distinct.valid).toBe(true);
+    expect(distinct.samePinWarning).toBeNull();
+  });
+});

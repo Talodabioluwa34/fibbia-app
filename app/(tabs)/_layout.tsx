@@ -1,0 +1,80 @@
+import React from 'react';
+import { Tabs } from 'expo-router';
+import { Bank, Key, LockKey, ShieldCheck } from 'phosphor-react-native';
+import { useTheme } from '@/theme/ThemeContext';
+import { sizes, typography } from '@/theme/tokens';
+
+export default function TabsLayout() {
+  const { colors } = useTheme();
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        animation: 'none',
+        tabBarStyle: {
+          backgroundColor: colors.bg.surface,
+          borderTopColor: colors.border.default,
+          borderTopWidth: 1,
+          minHeight: sizes.tabBar,
+        },
+        tabBarActiveTintColor: colors.text.brand,
+        tabBarInactiveTintColor: colors.text.secondary,
+        tabBarLabelStyle: typography.caption,
+      }}
+    >
+      <Tabs.Screen
+        name="banks"
+        options={{
+          title: 'Banks',
+          tabBarIcon: ({ focused }) => (
+            <Bank
+              size={24}
+              weight={focused ? 'fill' : 'regular'}
+              color={focused ? colors.icon.active : colors.icon.default}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="logins"
+        options={{
+          title: 'Logins',
+          tabBarIcon: ({ focused }) => (
+            <Key
+              size={24}
+              weight={focused ? 'fill' : 'regular'}
+              color={focused ? colors.icon.active : colors.icon.default}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="private"
+        options={{
+          title: 'Private',
+          tabBarIcon: ({ focused }) => (
+            <LockKey
+              size={24}
+              weight={focused ? 'fill' : 'regular'}
+              color={focused ? colors.icon.active : colors.icon.default}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => (
+            <ShieldCheck
+              size={24}
+              weight={focused ? 'fill' : 'regular'}
+              color={focused ? colors.icon.active : colors.icon.default}
+            />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
