@@ -477,7 +477,7 @@ export function PinSlotRow({
   accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
   const slots = (
