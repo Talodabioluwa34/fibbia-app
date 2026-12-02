@@ -4,22 +4,18 @@ import { useTheme } from '@/theme/ThemeContext';
 
 const COLS = 11;
 const ROWS = 7;
+const BAND_COUNT = 6;
 
 type TileRole = 'ambient' | 'clasp' | 'prong';
 
 const KEYED_CLASP_TILES = new Set([
-  // Top & bottom rounded clasp rails (cols 3..7, rows 1 & 5)
   '1,3', '1,4', '1,5', '1,6', '1,7',
   '5,3', '5,4', '5,5', '5,6', '5,7',
-  // Side walls (cols 2 & 8, rows 2..4)
   '2,2', '3,2', '4,2',
-  '2,8', '3,8', '4,8',
+  '2,8', '4,8',
 ]);
 
-const PRONG_TILES = new Set([
-  // Centered right locking prong (row 3, cols 6..8)
-  '3,6', '3,7', '3,8',
-]);
+const PRONG_TILES = new Set(['3,6', '3,7', '3,8']);
 
 function getTileRole(r: number, c: number): TileRole {
   const key = `${r},${c}`;
@@ -34,70 +30,86 @@ function getAmbientWeight(r: number, c: number): number {
   const dx = (c - cc) / (COLS / 2);
   const dy = (r - cr) / (ROWS / 2);
   const dist = Math.sqrt(dx * dx + dy * dy);
-  return Math.max(0.06, Math.min(0.65, 0.7 - dist * 0.56));
+  return Math.max(0.24, Math.min(1, 1.0 - dist * 0.56));
 }
 
 export function VaultMatrixHero() {
   const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
 
-  const waveValues = useMemo(
-    () => Array.from({ length: 4 }, () => new Animated.Value(0)),
+  const bandValues = useMemo(
+    () => Array.from({ length: BAND_COUNT }, () => new Animated.Value(0)),
     [],
   );
-  const revealAnim = useMemo(() => new Animated.Value(0), []);
+  const prongPulse = useMemo(() => new Animated.Value(0), []);
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
+    const timeouts: ReturnType<typeof setTimeout>[] = [];
     const loops: Animated.CompositeAnimation[] = [];
 
-    const startMotion = async () => {
+    const runAnimations = async () => {
       const reduced = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
-      if (!mounted) return;
+      if (!active) return;
 
       if (reduced) {
-        revealAnim.setValue(1);
-        waveValues.forEach((v) => v.setValue(0.35));
+        bandValues.forEach((v) => v.setValue(0.45));
+        prongPulse.setValue(1);
         return;
       }
 
-      Animated.timing(revealAnim, {
-        toValue: 1,
-        duration: 460,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-
-      waveValues.forEach((val, idx) => {
-        const anim = Animated.loop(
+      bandValues.forEach((val, idx) => {
+        const loop = Animated.loop(
           Animated.sequence([
-            Animated.delay(idx * 340),
             Animated.timing(val, {
               toValue: 1,
-              duration: 1500,
+              duration: 900,
               easing: Easing.inOut(Easing.sin),
               useNativeDriver: true,
             }),
             Animated.timing(val, {
               toValue: 0,
-              duration: 1500,
+              duration: 900,
               easing: Easing.inOut(Easing.sin),
               useNativeDriver: true,
             }),
           ]),
         );
-        loops.push(anim);
-        anim.start();
+        loops.push(loop);
+        const t = setTimeout(() => {
+          if (active) loop.start();
+        }, idx * 210);
+        timeouts.push(t);
       });
+
+      const pLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(prongPulse, {
+            toValue: 1,
+            duration: 1100,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+          Animated.timing(prongPulse, {
+            toValue: 0,
+            duration: 1100,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+      loops.push(pLoop);
+      pLoop.start();
     };
 
-    void startMotion();
+    void runAnimations();
 
     return () => {
-      mounted = false;
+      active = false;
+      timeouts.forEach((t) => clearTimeout(t));
       loops.forEach((l) => l.stop());
     };
-  }, [revealAnim, waveValues]);
+  }, [bandValues, prongPulse]);
 
   return (
     <View
@@ -109,10 +121,20 @@ export function VaultMatrixHero() {
         <View key={r} style={styles.row}>
           {Array.from({ length: COLS }, (_, c) => {
             const role = getTileRole(r, c);
-            const band = (r + c) % 4;
-            const ambientBase = getAmbientWeight(r, c);
+            const band = (r + c) % BAND_COUNT;
+            const waveVal = bandValues[band]!;
+            const ambientWeight = getAmbientWeight(r, c);
 
             if (role === 'prong') {
+              const opacity = prongPulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.62, 1],
+              });
+              const scale = prongPulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.91, 1.05],
+              });
+
               return (
                 <Animated.View
                   key={c}
@@ -120,7 +142,8 @@ export function VaultMatrixHero() {
                     styles.cell,
                     {
                       backgroundColor: colors.icon.active,
-                      opacity: revealAnim,
+                      opacity,
+                      transform: [{ scale }],
                     },
                   ]}
                 />
@@ -128,6 +151,15 @@ export function VaultMatrixHero() {
             }
 
             if (role === 'clasp') {
+              const opacity = waveVal.interpolate({
+                inputRange: [0, 1],
+                outputRange: [isLight ? 0.78 : 0.76, 1],
+              });
+              const scale = waveVal.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.95, 1.02],
+              });
+
               return (
                 <Animated.View
                   key={c}
@@ -135,19 +167,21 @@ export function VaultMatrixHero() {
                     styles.cell,
                     {
                       backgroundColor: colors.text.primary,
-                      opacity: revealAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0.15, isLight ? 0.92 : 0.95],
-                      }),
+                      opacity,
+                      transform: [{ scale }],
                     },
                   ]}
                 />
               );
             }
 
-            const waveOpacity = waveValues[band]!.interpolate({
+            const opacity = waveVal.interpolate({
               inputRange: [0, 1],
-              outputRange: [ambientBase * 0.42, ambientBase * 0.95],
+              outputRange: [ambientWeight * 0.16, ambientWeight * 0.88],
+            });
+            const scale = waveVal.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0.84, 1],
             });
 
             return (
@@ -156,8 +190,9 @@ export function VaultMatrixHero() {
                 style={[
                   styles.cell,
                   {
-                    backgroundColor: isLight ? colors.border.strong : colors.border.default,
-                    opacity: waveOpacity,
+                    backgroundColor: colors.border.strong,
+                    opacity,
+                    transform: [{ scale }],
                   },
                 ]}
               />
