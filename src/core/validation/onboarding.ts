@@ -95,7 +95,7 @@ export function validateDualPins(
     return {
       valid: false,
       samePinWarning:
-        "This matches your main Vault PIN. Pick a different PIN so someone watching you unlock the app can't open Private Space.",
+        'Pick a different PIN from Main Vault so unlocking in public never exposes Private Space.',
     };
   }
 

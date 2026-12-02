@@ -45,18 +45,18 @@ export default function RecoveryKeyScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
-      <TopHeader title="Save Recovery Key" onBack={() => router.back()} />
+      <TopHeader title="Step 2 of 4" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <StepProgress step={2} caption="Step 2 of 4 · Mandatory recovery gate" />
+        <StepProgress step={2} caption="Mandatory recovery gate" />
 
         <View style={{ gap: spacing[1] }}>
           <Text style={[typography.title, { color: colors.text.primary }]}>
-            Save your Recovery Key
+            Write down your Recovery Key
           </Text>
           <Text style={[typography.label, { color: colors.text.secondary }]}>
-            If you forget your Master Passphrase or lose this phone, this 24-word key is the only
-            way to unlock your Google Drive backup. Write it down or save it outside this phone.
+            If you lose this phone or forget your passphrase, this 24-word key is the only way back
+            in. Keep it offline.
           </Text>
         </View>
 
@@ -95,7 +95,7 @@ export default function RecoveryKeyScreen() {
             onPress={handleCopy}
           />
           <Text style={[typography.caption, { color: colors.text.secondary, flex: 1 }]}>
-            Or write down words #4 & #19 to confirm
+            Auto-clears clipboard in 30s
           </Text>
         </View>
       </ScrollView>
@@ -136,13 +136,13 @@ export default function RecoveryKeyScreen() {
 
             <View style={styles.sheetBody}>
               <Text style={[typography.body, { color: colors.text.secondary }]}>
-                Prove your offline copy matches before vault creation finishes.
+                Prove your offline copy matches before creating your vault.
               </Text>
               <VaultInput
                 label="Word #4"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="Enter word #4 (hint: canyon)"
+                placeholder="Enter word #4"
                 value={word4Input}
                 onChangeText={(txt) => {
                   setWord4Input(txt);
@@ -154,7 +154,7 @@ export default function RecoveryKeyScreen() {
                 label="Word #19"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="Enter word #19 (hint: prism)"
+                placeholder="Enter word #19"
                 value={word19Input}
                 onChangeText={(txt) => {
                   setWord19Input(txt);

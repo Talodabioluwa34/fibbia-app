@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -468,16 +468,23 @@ export function CopyToast({
 export function PinSlotRow({
   value,
   error = false,
+  onChangeText,
+  accessibilityLabel = '6-digit PIN',
 }: {
   value: string;
   error?: boolean;
+  onChangeText?: (next: string) => void;
+  accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
-  return (
+  const inputRef = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(false);
+
+  const slots = (
     <View style={{ flexDirection: 'row', gap: spacing[2], width: '100%' }}>
       {Array.from({ length: 6 }, (_, idx) => {
         const filled = idx < value.length;
-        const isCurrent = idx === value.length;
+        const isCurrent = focused && idx === value.length;
         return (
           <View
             key={idx}
@@ -508,6 +515,33 @@ export function PinSlotRow({
         );
       })}
     </View>
+  );
+
+  if (!onChangeText) {
+    return slots;
+  }
+
+  return (
+    <Pressable
+      onPress={() => inputRef.current?.focus()}
+      accessibilityLabel={accessibilityLabel}
+      style={{ position: 'relative', width: '100%' }}
+    >
+      {slots}
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(next) => onChangeText(next.replace(/\D/g, '').slice(0, 6))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        keyboardType="number-pad"
+        maxLength={6}
+        caretHidden
+        contextMenuHidden
+        accessibilityLabel={accessibilityLabel}
+        style={styles.hiddenPinInput}
+      />
+    </Pressable>
   );
 }
 
@@ -601,5 +635,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hiddenPinInput: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.015,
   },
 });

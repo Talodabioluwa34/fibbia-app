@@ -21,10 +21,10 @@ export default function DriveConnectScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
-      <TopHeader title="Backup Setup" onBack={() => router.back()} />
+      <TopHeader title="Step 4 of 4" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <StepProgress step={4} caption="Step 4 of 4 · Optional encrypted cloud copy" />
+        <StepProgress step={4} caption="Optional offsite backup" />
 
         <View
           style={[
@@ -56,11 +56,11 @@ export default function DriveConnectScreen() {
 
         <View style={{ gap: spacing[2] }}>
           <Text style={[typography.title, { color: colors.text.primary }]}>
-            Back up safely to Google Drive?
+            Back up to Google Drive?
           </Text>
           <Text style={[typography.body, { color: colors.text.secondary }]}>
-            Fibbia encrypts everything on this phone first, then saves a locked snapshot to a
-            hidden folder in your Google Drive.
+            Fibbia encrypts your snapshot on-device first, then uploads it to Drive&apos;s hidden
+            app folder.
           </Text>
         </View>
 
@@ -74,7 +74,7 @@ export default function DriveConnectScreen() {
             <ShieldCheck size={20} weight="fill" color={colors.icon.active} />
             <View style={{ flex: 1, gap: spacing[1] }}>
               <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                Hidden appDataFolder scope
+                Hidden app folder only
               </Text>
               <Text style={[typography.label, { color: colors.text.secondary }]}>
                 Fibbia cannot view, list, or edit your personal Drive files.

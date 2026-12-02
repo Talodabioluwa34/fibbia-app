@@ -17,7 +17,7 @@ export default function PassphraseScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
-      <TopHeader title="Create Master Passphrase" onBack={() => router.back()} />
+      <TopHeader title="Step 1 of 4" onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -28,15 +28,14 @@ export default function PassphraseScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <StepProgress step={1} caption="Step 1 of 4 · Vault encryption key" />
+          <StepProgress step={1} caption="Vault encryption key" />
 
           <View style={{ gap: spacing[2] }}>
             <Text style={[typography.title, { color: colors.text.primary }]}>
-              Create your Master Passphrase
+              Set your Master Passphrase
             </Text>
             <Text style={[typography.body, { color: colors.text.secondary }]}>
-              This locks your entire vault and encrypts your Google Drive backups. We never see it
-              and cannot reset it for you.
+              Encrypts your vault and Drive backups. Only you hold it—we cannot reset it.
             </Text>
           </View>
 
@@ -45,7 +44,7 @@ export default function PassphraseScreen() {
             secret
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="At least 10 characters, mix words you remember"
+            placeholder="10+ characters (4 random words work well)"
             value={passphrase}
             onChangeText={setPassphrase}
             error={result.passphraseError}
@@ -99,7 +98,7 @@ export default function PassphraseScreen() {
 
         <View style={styles.ctaBar}>
           <VaultButton
-            label="Save Master Passphrase"
+            label="Continue"
             disabled={!result.valid}
             onPress={() => router.push('/onboarding/recovery-key')}
           />

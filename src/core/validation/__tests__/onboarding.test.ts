@@ -41,7 +41,7 @@ describe('Fibbia onboarding domain guards', () => {
   it('rejects identical 6-digit Main Vault PIN and Private Space PIN', () => {
     const same = validateDualPins('482910', '482910');
     expect(same.valid).toBe(false);
-    expect(same.samePinWarning).toContain('matches your main Vault PIN');
+    expect(same.samePinWarning).toContain('Pick a different PIN from Main Vault');
 
     const distinct = validateDualPins('482910', '910482');
     expect(distinct.valid).toBe(true);
