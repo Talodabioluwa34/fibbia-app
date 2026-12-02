@@ -206,6 +206,12 @@ export const fontFamilies = {
 } as const;
 
 export const typography = {
+  wordmark: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 46,
+    lineHeight: 52,
+    letterSpacing: -1.38,
+  },
   display: {
     fontFamily: fontFamilies.sansBold,
     fontSize: 28,
