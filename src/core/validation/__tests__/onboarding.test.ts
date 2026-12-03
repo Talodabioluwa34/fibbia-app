@@ -3,6 +3,7 @@ import {
   generateDemoRecoveryWords,
   validateDualPins,
   validatePassphrasePair,
+  validateRestoreUnlock,
   validateSinglePin,
   verifySpotCheckWords,
 } from '../onboarding';
@@ -50,5 +51,33 @@ describe('Fibbia onboarding domain guards', () => {
     const distinct = validateDualPins('482910', '910482');
     expect(distinct.valid).toBe(true);
     expect(distinct.samePinWarning).toBeNull();
+  });
+
+  it('validates restore unlock via passphrase or 12-word recovery key', () => {
+    const shortPass = validateRestoreUnlock('passphrase', 'short');
+    expect(shortPass.valid).toBe(false);
+    expect(shortPass.error).toBe('Use at least 10 characters.');
+
+    const okPass = validateRestoreUnlock('passphrase', 'harbor-velvet-canyon');
+    expect(okPass.valid).toBe(true);
+    expect(okPass.error).toBeNull();
+
+    const wrongCount = validateRestoreUnlock('recoveryKey', 'harbor velvet copper');
+    expect(wrongCount.valid).toBe(false);
+    expect(wrongCount.normalizedWords).toHaveLength(3);
+    expect(wrongCount.error).toBe('Enter all 12 recovery words separated by spaces.');
+
+    const nonAlpha = validateRestoreUnlock(
+      'recoveryKey',
+      'harbor velvet copper canyon ribbon beacon matrix quartz silver anchor forest 123',
+    );
+    expect(nonAlpha.valid).toBe(false);
+    expect(nonAlpha.error).toBe('Recovery words should contain letters only.');
+
+    const demo12 = generateDemoRecoveryWords().join('  ').toUpperCase();
+    const okWords = validateRestoreUnlock('recoveryKey', `  ${demo12}\n`);
+    expect(okWords.valid).toBe(true);
+    expect(okWords.normalizedWords).toHaveLength(12);
+    expect(okWords.error).toBeNull();
   });
 });

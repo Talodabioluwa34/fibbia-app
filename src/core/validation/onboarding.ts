@@ -105,3 +105,56 @@ export function validateDualPins(
     samePinWarning: null,
   };
 }
+
+export type RestoreUnlockMode = 'passphrase' | 'recoveryKey';
+
+export interface RestoreUnlockResult {
+  valid: boolean;
+  normalizedWords: string[];
+  error: string | null;
+}
+
+export function parseRecoveryWordsInput(input: string): string[] {
+  return input
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+export function validateRestoreUnlock(
+  mode: RestoreUnlockMode,
+  input: string,
+): RestoreUnlockResult {
+  if (mode === 'passphrase') {
+    const valid = input.trim().length >= 10;
+    return {
+      valid,
+      normalizedWords: [],
+      error: valid ? null : 'Use at least 10 characters.',
+    };
+  }
+
+  const normalizedWords = parseRecoveryWordsInput(input);
+  if (normalizedWords.length !== 12) {
+    return {
+      valid: false,
+      normalizedWords,
+      error: 'Enter all 12 recovery words separated by spaces.',
+    };
+  }
+
+  if (normalizedWords.some((word) => !/^[a-z]+$/.test(word))) {
+    return {
+      valid: false,
+      normalizedWords,
+      error: 'Recovery words should contain letters only.',
+    };
+  }
+
+  return {
+    valid: true,
+    normalizedWords,
+    error: null,
+  };
+}
