@@ -10,7 +10,7 @@ const INITIAL_BANKS: BankRecord[] = [
     label: 'Daily spend',
     currency: 'NGN',
     accountNumber: '0123456789',
-    accountHolder: 'Talodabi',
+    accountHolder: 'Talodabi Oluwadamilola Adeyemi',
     transferPin: '4820',
     cardNumber: '5399831249109132',
     cardExpiry: '09/28',

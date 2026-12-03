@@ -741,6 +741,7 @@ function BankFormSheetInner({
 
               <VaultInput
                 label="Bank name"
+                autoCapitalize="words"
                 placeholder="GTBank"
                 value={bankName}
                 onChangeText={(txt) => {
@@ -764,6 +765,7 @@ function BankFormSheetInner({
 
               <VaultInput
                 label="Account name"
+                autoCapitalize="words"
                 placeholder="First Middle Last"
                 value={accountHolder}
                 onChangeText={setAccountHolder}
