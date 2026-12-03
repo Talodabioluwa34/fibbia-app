@@ -167,6 +167,31 @@ export const lightColors: SemanticColors = {
   status: primitives.status.light,
 };
 
+export interface SemanticElevations {
+  card: string;
+  floating: string;
+  fab: string;
+  sheet: string;
+  tile: string;
+}
+
+export const elevations: Record<ResolvedThemeMode, SemanticElevations> = {
+  light: {
+    card: '0 1px 2px rgba(20, 19, 17, 0.04), 0 8px 20px -6px rgba(20, 19, 17, 0.07)',
+    floating: '0 4px 12px -2px rgba(20, 19, 17, 0.06), 0 14px 32px -6px rgba(20, 19, 17, 0.1)',
+    fab: '0 6px 16px -2px rgba(232, 110, 31, 0.28), 0 14px 28px -6px rgba(20, 19, 17, 0.16)',
+    sheet: '0 -8px 30px -6px rgba(20, 19, 17, 0.12)',
+    tile: '0 3px 10px -2px rgba(20, 19, 17, 0.12)',
+  },
+  dark: {
+    card: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px -4px rgba(0, 0, 0, 0.45)',
+    floating: 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -4px rgba(0, 0, 0, 0.6)',
+    fab: 'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 22px -4px rgba(255, 130, 50, 0.34), 0 12px 24px rgba(0, 0, 0, 0.5)',
+    sheet: 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -10px 36px rgba(0, 0, 0, 0.65)',
+    tile: 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.4)',
+  },
+};
+
 export const spacing = {
   1: 4,
   2: 8,

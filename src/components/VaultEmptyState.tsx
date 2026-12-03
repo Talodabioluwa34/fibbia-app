@@ -115,7 +115,7 @@ function PulseCirclesGraphic({ onPress }: { onPress?: () => void }) {
 }
 
 function FannedPhotosGraphic() {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const leftCard = isLight ? '#E7E3DC' : '#18181D';
   const rightCard = isLight ? '#EEEAE4' : '#202026';
@@ -128,6 +128,7 @@ function FannedPhotosGraphic() {
           styles.photoFrame,
           {
             backgroundColor: leftCard,
+            boxShadow: elevation.card,
             transform: [{ translateX: -26 }, { translateY: 6 }, { rotate: '-9deg' }],
           },
         ]}
@@ -137,6 +138,7 @@ function FannedPhotosGraphic() {
           styles.photoFrame,
           {
             backgroundColor: rightCard,
+            boxShadow: elevation.card,
             transform: [{ translateX: 26 }, { translateY: 6 }, { rotate: '9deg' }],
           },
         ]}
@@ -147,6 +149,7 @@ function FannedPhotosGraphic() {
           styles.frontPhotoFrame,
           {
             backgroundColor: frontCard,
+            boxShadow: elevation.floating,
           },
         ]}
       >
@@ -292,11 +295,6 @@ const styles = StyleSheet.create({
     width: 62,
     height: 82,
     borderRadius: radius.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
   },
   frontPhotoFrame: {
     alignItems: 'center',

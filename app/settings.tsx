@@ -10,7 +10,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { ColorModePreference, radius, sizes, spacing, typography } from '@/theme/tokens';
 
 export default function SettingsScreen() {
-  const { colors, preference, setPreference } = useTheme();
+  const { colors, elevation, preference, setPreference } = useTheme();
   const router = useRouter();
   const {
     hasVault,
@@ -74,6 +74,7 @@ export default function SettingsScreen() {
 
   const cardSurface = {
     backgroundColor: colors.bg.surface,
+    boxShadow: elevation.card,
   };
 
   return (

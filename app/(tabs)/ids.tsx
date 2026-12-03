@@ -33,7 +33,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 
 export default function IdsTabScreen() {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const router = useRouter();
   const {
@@ -248,6 +248,7 @@ export default function IdsTabScreen() {
                     styles.listCard,
                     {
                       backgroundColor: pressed ? colors.bg.surfaceElevated : colors.bg.surface,
+                      boxShadow: elevation.card,
                       transform: [{ scale: pressed ? 0.99 : 1 }],
                     },
                   ]}
@@ -298,6 +299,7 @@ export default function IdsTabScreen() {
             styles.fab,
             {
               backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
+              boxShadow: elevation.fab,
               transform: [{ scale: pressed ? 0.94 : 1 }],
             },
           ]}
@@ -413,10 +415,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
   },
 });

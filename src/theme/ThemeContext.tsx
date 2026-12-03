@@ -4,7 +4,9 @@ import {
   ColorModePreference,
   ResolvedThemeMode,
   SemanticColors,
+  SemanticElevations,
   darkColors,
+  elevations,
   lightColors,
 } from './tokens';
 
@@ -12,6 +14,7 @@ interface ThemeContextValue {
   preference: ColorModePreference;
   resolvedMode: ResolvedThemeMode;
   colors: SemanticColors;
+  elevation: SemanticElevations;
   setPreference: (pref: ColorModePreference) => void;
 }
 
@@ -29,6 +32,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       preference,
       resolvedMode,
       colors: resolvedMode === 'light' ? lightColors : darkColors,
+      elevation: elevations[resolvedMode],
       setPreference,
     }),
     [preference, resolvedMode],

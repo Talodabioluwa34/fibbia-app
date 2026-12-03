@@ -163,7 +163,7 @@ export function ProfileHeaderButton({
   onPress: () => void;
   showBackupDot?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -176,6 +176,7 @@ export function ProfileHeaderButton({
           styles.profileCircle,
           {
             backgroundColor: colors.bg.subtle,
+            boxShadow: elevation.card,
           },
         ]}
       >
@@ -449,7 +450,7 @@ export function CopyToast({
   secondsLeft: number;
   onClearNow: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
   if (!message) return null;
 
   return (
@@ -459,6 +460,7 @@ export function CopyToast({
         styles.toast,
         {
           backgroundColor: colors.bg.surfaceElevated,
+          boxShadow: elevation.floating,
         },
       ]}
     >
@@ -665,11 +667,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    elevation: 4,
   },
   pinBox: {
     flex: 1,

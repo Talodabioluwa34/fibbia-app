@@ -84,7 +84,7 @@ function IdDetailSheetInner({
   onTogglePin,
   onCopy,
 }: Omit<IdDetailSheetProps, 'record'> & { record: IdRecord }) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -117,7 +117,10 @@ function IdDetailSheetInner({
 
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={[styles.detailSheet, { backgroundColor: colors.bg.surfaceElevated }]}
+            style={[
+              styles.detailSheet,
+              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
+            ]}
           >
             <View style={styles.detailTopControls}>
               <Pressable
@@ -390,7 +393,7 @@ function IdFormSheetInner({
   onClose,
   onSave,
 }: Omit<IdFormSheetProps, 'visible'>) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
 
   const [category, setCategory] = useState<IdCategory>(initialRecord?.category ?? 'nin');
@@ -457,7 +460,12 @@ function IdFormSheetInner({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[styles.scrim, { backgroundColor: colors.bg.scrim }]}>
-          <View style={[styles.formSheet, { backgroundColor: colors.bg.surfaceElevated }]}>
+          <View
+            style={[
+              styles.formSheet,
+              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
+            ]}
+          >
             <View style={styles.grabberWrap}>
               <View style={[styles.grabber, { backgroundColor: colors.border.strong }]} />
             </View>

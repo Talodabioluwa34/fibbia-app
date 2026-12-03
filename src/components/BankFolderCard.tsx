@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import {
   BankRecord,
   BankTint,
@@ -18,7 +18,7 @@ interface BankFolderArtworkProps {
 }
 
 export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkProps) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const swatch = getBankSwatch(bank.tint);
   const badgeText = bank.badgeText ?? getBankInitials(bank.bankName);
@@ -34,17 +34,26 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
 
   const isHero = variant === 'hero';
   const width = isHero ? 128 : 168;
-  const height = isHero ? 104 : 136;
+  const height = isHero ? 106 : 140;
 
   return (
     <View style={[styles.artBox, { width, height }]}>
-      <Svg width="100%" height="100%" viewBox="0 0 180 144" fill="none">
+      <Svg width="100%" height="100%" viewBox="0 0 180 150" fill="none">
         <Defs>
           <LinearGradient id={`pocket-${bank.tint}-${variant}`} x1="0" y1="30" x2="0" y2="144" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={frontTop} />
             <Stop offset="1" stopColor={frontBottom} />
           </LinearGradient>
         </Defs>
+
+        {/* Soft curved ground contact shadow (no boxy Android shadow) */}
+        <Ellipse
+          cx={90}
+          cy={144}
+          rx={72}
+          ry={3.5}
+          fill={isLight ? 'rgba(20, 19, 17, 0.08)' : 'rgba(0, 0, 0, 0.42)'}
+        />
 
         {/* Unified continuous folder back plate with curved tab shoulder */}
         <Path
@@ -135,7 +144,7 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
           {
             color: swatch.accent,
             left: isHero ? 24 : 31,
-            bottom: isHero ? 13 : 17,
+            bottom: isHero ? 16 : 21,
             fontSize: isHero ? 9.5 : 11,
           },
         ]}
@@ -149,11 +158,12 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
           styles.monogramTile,
           {
             backgroundColor: badgeBg,
+            boxShadow: elevation.tile,
             width: isHero ? 36 : 44,
             height: isHero ? 36 : 44,
             borderRadius: isHero ? 11 : 13,
             right: isHero ? 11 : 14,
-            bottom: isHero ? 11 : 14,
+            bottom: isHero ? 12 : 16,
           },
         ]}
       >
@@ -277,11 +287,6 @@ const styles = StyleSheet.create({
   },
   artBox: {
     position: 'relative',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 4,
   },
   fibbiaStamp: {
     position: 'absolute',
@@ -294,11 +299,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: '-3deg' }],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
   },
   captionRow: {
     flexDirection: 'row',

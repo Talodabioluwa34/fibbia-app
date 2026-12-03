@@ -14,7 +14,7 @@ export function VaultTabBar({
   navigateToTab,
   insets,
 }: VaultTabBarProps) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
 
   return (
@@ -32,7 +32,7 @@ export function VaultTabBar({
           styles.capsule,
           {
             backgroundColor: colors.bg.surface,
-            shadowOpacity: isLight ? 0.08 : 0.35,
+            boxShadow: elevation.floating,
           },
         ]}
       >
@@ -66,7 +66,10 @@ export function VaultTabBar({
             });
           };
 
-          const activePillBg = isLight ? colors.bg.subtle : 'rgba(255,255,255,0.08)';
+          const activePillBg = isLight ? colors.bg.surfaceElevated : 'rgba(255,255,255,0.08)';
+          const activePillShadow = isLight
+            ? elevation.tile
+            : 'inset 0 1px 0 rgba(255, 255, 255, 0.06)';
           const labelColor = isFocused ? colors.text.primary : colors.text.tertiary;
 
           return (
@@ -81,6 +84,7 @@ export function VaultTabBar({
                 styles.tabSlot,
                 {
                   backgroundColor: isFocused ? activePillBg : 'transparent',
+                  boxShadow: isFocused ? activePillShadow : undefined,
                   transform: [{ scale: pressed ? 0.95 : 1 }],
                 },
               ]}
@@ -123,10 +127,6 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     padding: 5,
     gap: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 18,
-    elevation: 6,
   },
   tabSlot: {
     flex: 1,

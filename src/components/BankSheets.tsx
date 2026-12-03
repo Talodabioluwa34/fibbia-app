@@ -159,7 +159,7 @@ function BankDetailSheetInner({
   onTogglePin,
   onCopy,
 }: Omit<BankDetailSheetProps, 'bank'> & { bank: BankRecord }) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const pillBg = isLight ? colors.bg.surface : colors.bg.subtle;
 
@@ -194,7 +194,10 @@ function BankDetailSheetInner({
 
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={[styles.detailSheet, { backgroundColor: colors.bg.surfaceElevated }]}
+            style={[
+              styles.detailSheet,
+              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
+            ]}
           >
             <View style={styles.detailTopControls}>
               <Pressable
@@ -585,7 +588,7 @@ function BankFormSheetInner({
   onClose,
   onSave,
 }: Omit<BankFormSheetProps, 'visible'>) {
-  const { colors, resolvedMode } = useTheme();
+  const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
 
   const [bankName, setBankName] = useState(initialBank?.bankName ?? '');
@@ -661,7 +664,12 @@ function BankFormSheetInner({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[styles.scrim, { backgroundColor: colors.bg.scrim }]}>
-          <View style={[styles.formSheet, { backgroundColor: colors.bg.surfaceElevated }]}>
+          <View
+            style={[
+              styles.formSheet,
+              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
+            ]}
+          >
             <View style={styles.grabberWrap}>
               <View style={[styles.grabber, { backgroundColor: colors.border.strong }]} />
             </View>
