@@ -271,101 +271,24 @@ export default function RestoreVaultScreen() {
             <>
               <View style={{ gap: spacing[2] }}>
                 <Text style={[typography.display, { color: colors.text.primary }]}>
-                  Unlock backup
+                  {unlockMode === 'passphrase'
+                    ? 'Enter your passphrase'
+                    : 'Enter your 12-word key'}
                 </Text>
                 <Text style={[typography.body, { color: colors.text.secondary }]}>
-                  Enter your passphrase or 12-word recovery key.
+                  {source === 'drive'
+                    ? `Google Drive · ${selectedBackup.meta}`
+                    : selectedBackup.title}
                 </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.summaryRow,
-                  {
-                    backgroundColor: colors.bg.surface,
-                    borderColor: colors.border.default,
-                    borderWidth: isLight ? 1 : 0,
-                  },
-                ]}
-              >
-                {source === 'drive' ? (
-                  <CloudCheck size={18} weight="fill" color={colors.icon.active} />
-                ) : (
-                  <FileLock size={18} weight="regular" color={colors.icon.active} />
-                )}
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Text numberOfLines={1} style={[typography.label, { color: colors.text.primary }]}>
-                    {selectedBackup.title}
-                  </Text>
-                  <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                    {selectedBackup.meta}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  onPress={() => {
-                    setUnlockError(null);
-                    setStep('source');
-                  }}
-                  style={styles.changeHit}
-                >
-                  <Text style={[typography.label, { color: colors.text.brand }]}>Change</Text>
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.modeTrack,
-                  {
-                    backgroundColor: colors.bg.surface,
-                    borderColor: colors.border.default,
-                    borderWidth: isLight ? 1 : 0,
-                  },
-                ]}
-              >
-                {(
-                  [
-                    { key: 'passphrase', label: 'Passphrase' },
-                    { key: 'recoveryKey', label: '12-word key' },
-                  ] as const
-                ).map((item) => {
-                  const active = unlockMode === item.key;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setUnlockMode(item.key);
-                        setUnlockError(null);
-                      }}
-                      style={[
-                        styles.modeTab,
-                        {
-                          backgroundColor: active ? colors.bg.surfaceElevated : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          typography.label,
-                          { color: active ? colors.text.primary : colors.text.secondary },
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
               </View>
 
               {unlockMode === 'passphrase' ? (
                 <VaultInput
-                  label="Master passphrase"
+                  label="Passphrase"
                   secret
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="Enter your passphrase"
+                  placeholder="Enter passphrase"
                   value={passphraseInput}
                   onChangeText={(txt) => {
                     setPassphraseInput(txt);
@@ -376,7 +299,7 @@ export default function RestoreVaultScreen() {
               ) : (
                 <View style={{ gap: spacing[2] }}>
                   <Text style={[typography.label, { color: colors.text.secondary }]}>
-                    12-word recovery key
+                    12-word key
                   </Text>
                   <View
                     style={[
@@ -447,6 +370,22 @@ export default function RestoreVaultScreen() {
                   ) : null}
                 </View>
               )}
+
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => {
+                  setUnlockMode(unlockMode === 'passphrase' ? 'recoveryKey' : 'passphrase');
+                  setUnlockError(null);
+                }}
+                style={styles.switchModeHit}
+              >
+                <Text style={[typography.label, { color: colors.text.brand }]}>
+                  {unlockMode === 'passphrase'
+                    ? 'Forgot passphrase? Use 12-word key'
+                    : 'Use passphrase instead'}
+                </Text>
+              </Pressable>
             </>
           ) : null}
 
@@ -489,7 +428,7 @@ export default function RestoreVaultScreen() {
         {step === 'unlock' ? (
           <View style={styles.ctaBar}>
             <VaultButton
-              label="Unlock backup"
+              label="Continue"
               loading={decrypting}
               onPress={handleUnlockBackup}
             />
@@ -528,30 +467,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[3],
   },
-  summaryRow: {
-    borderRadius: radius.md,
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-  },
-  changeHit: {
+  switchModeHit: {
+    alignSelf: 'flex-start',
     paddingVertical: spacing[1],
-    paddingLeft: spacing[2],
-  },
-  modeTrack: {
-    flexDirection: 'row',
-    borderRadius: radius.md,
-    padding: 4,
-    gap: 4,
-  },
-  modeTab: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   wordsBox: {
     borderRadius: radius.md,
