@@ -18,6 +18,7 @@ import {
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LoginFolderCard } from '@/components/BankFolderCard';
 import { LoginDetailSheet, LoginFormSheet } from '@/components/LoginSheets';
 import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
@@ -40,6 +41,7 @@ export default function LoginsTabScreen() {
   const {
     logins,
     driveConnected,
+    viewMode,
     addLogin,
     updateLogin,
     deleteLogin,
@@ -215,6 +217,17 @@ export default function LoginsTabScreen() {
               }}
             />
           )
+        ) : viewMode === 'grid' ? (
+          <View style={styles.grid}>
+            {visibleLogins.map((item) => (
+              <LoginFolderCard
+                key={item.id}
+                record={item}
+                onPress={() => setSelectedLoginId(item.id)}
+                onLongPress={() => handleCopyPassword(item)}
+              />
+            ))}
+          </View>
         ) : (
           <View style={{ gap: spacing[3] }}>
             {visibleLogins.map((item) => {
@@ -365,6 +378,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing[3],
     paddingBottom: 96,
     flexGrow: 1,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing[5],
   },
   listCard: {
     borderRadius: radius.lg,

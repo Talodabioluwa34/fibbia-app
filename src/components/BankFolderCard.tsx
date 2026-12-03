@@ -9,6 +9,11 @@ import {
   trailingDigits,
 } from '@/core/validation/banks';
 import { getIdBadge, IdRecord } from '@/core/validation/ids';
+import {
+  getLoginBadge,
+  getLoginPrimaryIdentifier,
+  LoginRecord,
+} from '@/core/validation/logins';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 
@@ -184,66 +189,36 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
   );
 }
 
-interface BankFolderCardProps {
-  bank: BankRecord;
+interface FolderCardTileProps {
+  title: string;
+  secondary: string;
+  tint: BankTint;
+  pinned: boolean;
+  badgeText?: string;
+  accessibilityLabel: string;
+  accessibilityHint: string;
   onPress: () => void;
   onLongPress: () => void;
 }
 
-export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardProps) {
+function FolderCardTile({
+  title,
+  secondary,
+  tint,
+  pinned,
+  badgeText,
+  accessibilityLabel,
+  accessibilityHint,
+  onPress,
+  onLongPress,
+}: FolderCardTileProps) {
   const { colors } = useTheme();
-  const tail = trailingDigits(bank.accountNumber);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${bank.bankName} ending in ${tail}`}
-      accessibilityHint="Tap for details, hold to copy account number"
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={250}
-      style={({ pressed }) => [
-        styles.cardWrap,
-        {
-          transform: [{ scale: pressed ? 0.96 : 1 }],
-          opacity: pressed ? 0.9 : 1,
-        },
-      ]}
-    >
-      <BankFolderArtwork bank={bank} variant="grid" />
-
-      <View style={styles.captionRow}>
-        <Text
-          numberOfLines={1}
-          style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
-        >
-          {bank.bankName}
-        </Text>
-        <Text style={[typography.label, { color: colors.text.tertiary }]}>
-          {bank.currency !== 'NGN' ? `${bank.currency} · ` : ''}
-          {tail}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-interface IdFolderCardProps {
-  record: IdRecord;
-  onPress: () => void;
-  onLongPress: () => void;
-}
-
-export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps) {
-  const { colors } = useTheme();
-  const tail = trailingDigits(record.idNumber);
-  const badge = getIdBadge(record);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${record.title} ending in ${tail}`}
-      accessibilityHint="Tap for details, hold to copy ID number"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={250}
@@ -257,10 +232,10 @@ export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps
     >
       <BankFolderArtwork
         bank={{
-          bankName: record.title,
-          tint: record.tint,
-          pinned: record.pinned,
-          badgeText: badge,
+          bankName: title,
+          tint,
+          pinned,
+          badgeText,
         }}
         variant="grid"
       />
@@ -268,13 +243,90 @@ export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps
       <View style={styles.captionRow}>
         <Text
           numberOfLines={1}
-          style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+          style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 0 }]}
         >
-          {record.title}
+          {title}
         </Text>
-        <Text style={[typography.label, { color: colors.text.tertiary }]}>{tail}</Text>
+        <Text
+          numberOfLines={1}
+          style={[typography.label, { color: colors.text.tertiary, flexShrink: 1 }]}
+        >
+          {secondary}
+        </Text>
       </View>
     </Pressable>
+  );
+}
+
+interface BankFolderCardProps {
+  bank: BankRecord;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardProps) {
+  const tail = trailingDigits(bank.accountNumber);
+  const secondary = bank.currency !== 'NGN' ? `${bank.currency} · ${tail}` : tail;
+
+  return (
+    <FolderCardTile
+      title={bank.bankName}
+      secondary={secondary}
+      tint={bank.tint}
+      pinned={bank.pinned}
+      accessibilityLabel={`${bank.bankName} ending in ${tail}`}
+      accessibilityHint="Tap for details, hold to copy account number"
+      onPress={onPress}
+      onLongPress={onLongPress}
+    />
+  );
+}
+
+interface IdFolderCardProps {
+  record: IdRecord;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps) {
+  const tail = trailingDigits(record.idNumber);
+
+  return (
+    <FolderCardTile
+      title={record.title}
+      secondary={tail}
+      tint={record.tint}
+      pinned={record.pinned}
+      badgeText={getIdBadge(record)}
+      accessibilityLabel={`${record.title} ending in ${tail}`}
+      accessibilityHint="Tap for details, hold to copy ID number"
+      onPress={onPress}
+      onLongPress={onLongPress}
+    />
+  );
+}
+
+interface LoginFolderCardProps {
+  record: LoginRecord;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+export function LoginFolderCard({ record, onPress, onLongPress }: LoginFolderCardProps) {
+  const identifier = getLoginPrimaryIdentifier(record);
+
+  return (
+    <FolderCardTile
+      title={record.platform}
+      secondary={identifier}
+      tint={record.tint}
+      pinned={record.pinned}
+      badgeText={getLoginBadge(record)}
+      accessibilityLabel={`${record.platform} ${identifier}`}
+      accessibilityHint="Tap for details, hold to copy password"
+      onPress={onPress}
+      onLongPress={onLongPress}
+    />
   );
 }
 
