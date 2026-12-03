@@ -145,8 +145,6 @@ export default function BanksTabScreen() {
               styles.searchBox,
               {
                 backgroundColor: colors.bg.surface,
-                borderColor: colors.border.default,
-                borderWidth: isLight ? 1 : 0,
               },
             ]}
           >
@@ -180,9 +178,7 @@ export default function BanksTabScreen() {
                 style={[
                   styles.filterPill,
                   {
-                    backgroundColor: active ? colors.bg.surfaceElevated : colors.bg.surface,
-                    borderColor: colors.border.default,
-                    borderWidth: isLight ? 1 : 0,
+                    backgroundColor: active ? colors.bg.brand : colors.bg.surface,
                   },
                 ]}
               >
@@ -190,7 +186,7 @@ export default function BanksTabScreen() {
                   style={[
                     typography.label,
                     {
-                      color: active ? colors.text.primary : colors.text.secondary,
+                      color: active ? colors.text.onBrand : colors.text.secondary,
                       textTransform: 'capitalize',
                     },
                   ]}
@@ -252,8 +248,6 @@ export default function BanksTabScreen() {
                     styles.listCard,
                     {
                       backgroundColor: pressed ? colors.bg.surfaceElevated : colors.bg.surface,
-                      borderColor: colors.border.default,
-                      borderWidth: isLight ? 1 : 0,
                       transform: [{ scale: pressed ? 0.99 : 1 }],
                     },
                   ]}
@@ -308,8 +302,6 @@ export default function BanksTabScreen() {
             styles.fab,
             {
               backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
-              borderColor: colors.border.brandEdge,
-              borderWidth: isLight ? 1 : 0,
               transform: [{ scale: pressed ? 0.94 : 1 }],
             },
           ]}

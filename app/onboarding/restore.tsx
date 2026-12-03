@@ -153,8 +153,6 @@ export default function RestoreVaultScreen() {
 
   const renderSurfaceCardStyle = (pressed: boolean) => ({
     backgroundColor: pressed ? colors.bg.surfaceElevated : colors.bg.surface,
-    borderColor: colors.border.default,
-    borderWidth: isLight ? 1 : 0,
     transform: [{ scale: pressed ? 0.985 : 1 }],
   });
 
@@ -307,14 +305,17 @@ export default function RestoreVaultScreen() {
                     style={[
                       styles.wordsBox,
                       {
-                        backgroundColor:
-                          wordsFocused && !isLight ? colors.bg.surfaceElevated : colors.bg.surface,
+                        backgroundColor: isLight
+                          ? colors.bg.subtle
+                          : wordsFocused
+                            ? colors.bg.surfaceElevated
+                            : colors.bg.surface,
                         borderColor: unlockError
                           ? colors.status.dangerInk
                           : wordsFocused
                             ? colors.border.focus
-                            : colors.border.default,
-                        borderWidth: unlockError || wordsFocused ? 1.5 : isLight ? 1 : 0,
+                            : 'transparent',
+                        borderWidth: unlockError || wordsFocused ? 1.5 : 0,
                       },
                     ]}
                   >

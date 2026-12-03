@@ -32,8 +32,6 @@ export function VaultTabBar({
           styles.capsule,
           {
             backgroundColor: colors.bg.surface,
-            borderColor: colors.border.default,
-            borderWidth: isLight ? 1 : 0,
             shadowOpacity: isLight ? 0.08 : 0.35,
           },
         ]}

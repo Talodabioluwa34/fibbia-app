@@ -102,9 +102,9 @@ export interface SemanticColors {
 export const darkColors: SemanticColors = {
   bg: {
     canvas: primitives.neutral[950],
-    surface: primitives.neutral[900],
-    surfaceElevated: primitives.neutral[800],
-    subtle: primitives.neutral[800],
+    surface: '#131316',
+    surfaceElevated: '#1C1C21',
+    subtle: '#232329',
     brand: primitives.brand[500],
     brandPressed: primitives.brand[600],
     brandSubtle: primitives.brand[950],
@@ -135,10 +135,10 @@ export const darkColors: SemanticColors = {
 
 export const lightColors: SemanticColors = {
   bg: {
-    canvas: primitives.neutral[50],
+    canvas: '#F6F4F0',
     surface: primitives.neutral[0],
     surfaceElevated: primitives.neutral[0],
-    subtle: primitives.neutral[100],
+    subtle: '#EDEAE4',
     brand: primitives.brand[500],
     brandPressed: primitives.brand[600],
     brandSubtle: primitives.brand[50],
@@ -156,7 +156,7 @@ export const lightColors: SemanticColors = {
   border: {
     default: primitives.neutral[200],
     input: '#8C857C',
-    brandEdge: primitives.brand[700],
+    brandEdge: 'transparent',
     strong: primitives.neutral[300],
     focus: primitives.brand[700],
   },

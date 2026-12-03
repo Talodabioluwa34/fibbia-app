@@ -52,7 +52,6 @@ export function FibbiaMark({ presentation = 'tile', size = 80 }: FibbiaMarkProps
           height: size,
           borderRadius: Math.round(size * 0.25) || radius.xl,
           backgroundColor: colors.bg.surface,
-          borderColor: colors.border.default,
         },
       ]}
     >
@@ -63,7 +62,6 @@ export function FibbiaMark({ presentation = 'tile', size = 80 }: FibbiaMarkProps
 
 const styles = StyleSheet.create({
   tile: {
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

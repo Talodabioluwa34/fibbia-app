@@ -42,8 +42,7 @@ export function VaultButton({
   loading = false,
   accessibilityLabel,
 }: VaultButtonProps) {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
 
   return (
@@ -62,35 +61,17 @@ export function VaultButton({
             : variant === 'secondary'
               ? pressed
                 ? colors.bg.surfaceElevated
-                : isLight
-                  ? colors.bg.surface
-                  : colors.bg.subtle
+                : colors.bg.subtle
               : variant === 'danger'
                 ? colors.status.dangerBg
                 : pressed
                   ? colors.bg.subtle
                   : 'transparent';
 
-        const borderWidth =
-          variant === 'primary' && isLight
-            ? 1
-            : variant === 'secondary' && isLight
-              ? 1
-              : 0;
-
-        const borderColor =
-          variant === 'primary'
-            ? colors.border.brandEdge
-            : variant === 'secondary'
-              ? colors.border.default
-              : 'transparent';
-
         return [
           styles.buttonBase,
           {
             backgroundColor: bg,
-            borderColor,
-            borderWidth,
             opacity: isDisabled ? 0.42 : pressed ? 0.96 : 1,
             transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
           },
@@ -182,8 +163,7 @@ export function ProfileHeaderButton({
   onPress: () => void;
   showBackupDot?: boolean;
 }) {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -195,9 +175,7 @@ export function ProfileHeaderButton({
         style={[
           styles.profileCircle,
           {
-            backgroundColor: isLight ? colors.bg.subtle : colors.bg.surfaceElevated,
-            borderColor: colors.border.default,
-            borderWidth: isLight ? 1 : 0,
+            backgroundColor: colors.bg.subtle,
           },
         ]}
       >
@@ -253,12 +231,11 @@ export function VaultInput({
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(!secret);
 
-  const showBorder = Boolean(error) || focused || isLight;
   const borderColor = error
     ? colors.status.dangerInk
     : focused
       ? colors.border.focus
-      : colors.border.default;
+      : 'transparent';
 
   return (
     <View style={{ gap: spacing[2], width: '100%' }}>
@@ -267,9 +244,13 @@ export function VaultInput({
         style={[
           styles.inputBox,
           {
-            backgroundColor: focused && !isLight ? colors.bg.surfaceElevated : colors.bg.surface,
+            backgroundColor: isLight
+              ? colors.bg.subtle
+              : focused
+                ? colors.bg.surfaceElevated
+                : colors.bg.surface,
             borderColor,
-            borderWidth: error || focused ? 1.5 : showBorder ? 1 : 0,
+            borderWidth: error || focused ? 1.5 : 0,
           },
         ]}
       >
@@ -370,8 +351,7 @@ export function ToggleSwitch({
   locked?: boolean;
   accessibilityLabel: string;
 }) {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
+  const { colors } = useTheme();
   return (
     <Pressable
       disabled={locked}
@@ -386,8 +366,6 @@ export function ToggleSwitch({
           styles.switchTrack,
           {
             backgroundColor: value ? colors.bg.brand : colors.bg.subtle,
-            borderWidth: isLight ? 1 : 0,
-            borderColor: value ? colors.border.brandEdge : colors.border.default,
             opacity: locked ? 0.72 : 1,
           },
         ]}
@@ -481,7 +459,6 @@ export function CopyToast({
         styles.toast,
         {
           backgroundColor: colors.bg.surfaceElevated,
-          borderColor: colors.border.default,
         },
       ]}
     >
@@ -528,14 +505,17 @@ export function PinSlotRow({
             style={[
               styles.pinBox,
               {
-                backgroundColor:
-                  isCurrent && !isLight ? colors.bg.surfaceElevated : colors.bg.surface,
+                backgroundColor: isLight
+                  ? colors.bg.subtle
+                  : isCurrent
+                    ? colors.bg.surfaceElevated
+                    : colors.bg.surface,
                 borderColor: error
                   ? colors.status.warningInk
                   : isCurrent
                     ? colors.border.focus
-                    : colors.border.default,
-                borderWidth: error || isCurrent ? 1.5 : isLight ? 1 : 0,
+                    : 'transparent',
+                borderWidth: error || isCurrent ? 1.5 : 0,
               },
             ]}
           >
@@ -680,12 +660,16 @@ const styles = StyleSheet.create({
   },
   toast: {
     borderRadius: radius.full,
-    borderWidth: 1,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 4,
   },
   pinBox: {
     flex: 1,

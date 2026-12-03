@@ -17,12 +17,11 @@ interface VaultEmptyStateProps {
 }
 
 function FolderClusterGraphic({ withIdLines = false }: { withIdLines?: boolean }) {
-  const { colors, resolvedMode } = useTheme();
+  const { resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
-  const backFill = isLight ? '#E8E4DE' : '#18181C';
-  const midFill = isLight ? '#EFECE7' : '#1F1F24';
-  const frontFill = isLight ? '#FFFFFF' : '#26262C';
-  const strokeColor = isLight ? colors.border.default : 'rgba(255,255,255,0.06)';
+  const backFill = isLight ? '#E5E1DA' : '#16161A';
+  const midFill = isLight ? '#ECE8E2' : '#1D1D22';
+  const frontFill = isLight ? '#FFFFFF' : '#25252C';
   const accentMuted = isLight ? '#C7C1B8' : '#3E3E48';
 
   return (
@@ -32,24 +31,18 @@ function FolderClusterGraphic({ withIdLines = false }: { withIdLines?: boolean }
         <Path
           d="M 18 22 H 44 C 48 22 50 25 53 28 H 84 C 89 28 92 31 92 36 V 80 C 92 85 89 88 84 88 H 18 C 13 88 10 85 10 80 V 30 C 10 25 13 22 18 22 Z"
           fill={backFill}
-          stroke={strokeColor}
-          strokeWidth={1}
           transform="rotate(-9 51 55)"
         />
         {/* Back right angled folder */}
         <Path
           d="M 70 22 H 96 C 100 22 102 25 105 28 H 136 C 141 28 144 31 144 36 V 80 C 144 85 141 88 136 88 H 70 C 65 88 62 85 62 80 V 30 C 62 25 65 22 70 22 Z"
           fill={midFill}
-          stroke={strokeColor}
-          strokeWidth={1}
           transform="rotate(9 103 55)"
         />
         {/* Front center folder */}
         <Path
           d="M 42 18 H 69 C 73 18 76 21 79 25 H 114 C 120 25 124 29 124 35 V 82 C 124 88 120 92 114 92 H 42 C 36 92 32 88 32 82 V 28 C 32 22 36 18 42 18 Z"
           fill={frontFill}
-          stroke={strokeColor}
-          strokeWidth={1}
         />
         {withIdLines ? (
           <>
@@ -124,10 +117,9 @@ function PulseCirclesGraphic({ onPress }: { onPress?: () => void }) {
 function FannedPhotosGraphic() {
   const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
-  const leftCard = isLight ? '#EAE6E0' : '#1A1A1F';
-  const rightCard = isLight ? '#F0EDE8' : '#212128';
-  const frontCard = isLight ? '#FFFFFF' : '#292931';
-  const borderCol = isLight ? colors.border.default : 'rgba(255,255,255,0.07)';
+  const leftCard = isLight ? '#E7E3DC' : '#18181D';
+  const rightCard = isLight ? '#EEEAE4' : '#202026';
+  const frontCard = isLight ? '#FFFFFF' : '#282830';
 
   return (
     <View style={styles.photosStage}>
@@ -136,7 +128,6 @@ function FannedPhotosGraphic() {
           styles.photoFrame,
           {
             backgroundColor: leftCard,
-            borderColor: borderCol,
             transform: [{ translateX: -26 }, { translateY: 6 }, { rotate: '-9deg' }],
           },
         ]}
@@ -146,7 +137,6 @@ function FannedPhotosGraphic() {
           styles.photoFrame,
           {
             backgroundColor: rightCard,
-            borderColor: borderCol,
             transform: [{ translateX: 26 }, { translateY: 6 }, { rotate: '9deg' }],
           },
         ]}
@@ -157,7 +147,6 @@ function FannedPhotosGraphic() {
           styles.frontPhotoFrame,
           {
             backgroundColor: frontCard,
-            borderColor: borderCol,
           },
         ]}
       >
@@ -203,8 +192,7 @@ export function VaultEmptyState({
   actionLabel,
   onAction,
 }: VaultEmptyStateProps) {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
+  const { colors } = useTheme();
 
   const handlePress = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -246,8 +234,6 @@ export function VaultEmptyState({
                   : pressed
                     ? colors.bg.brandPressed
                     : colors.bg.brand,
-              borderColor: variant === 'search' ? colors.border.default : colors.border.brandEdge,
-              borderWidth: isLight ? 1 : 0,
               transform: [{ scale: pressed ? 0.96 : 1 }],
             },
           ]}
@@ -306,10 +292,9 @@ const styles = StyleSheet.create({
     width: 62,
     height: 82,
     borderRadius: radius.lg,
-    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 3,
   },

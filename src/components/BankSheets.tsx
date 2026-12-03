@@ -63,10 +63,13 @@ function SecretUtilityRow({
   onToggleReveal,
   onCopy,
 }: SecretUtilityRowProps) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
+  const rowBg = isLight ? colors.bg.subtle : colors.bg.surface;
+  const pillBg = isLight ? colors.bg.surface : colors.bg.subtle;
 
   return (
-    <View style={[styles.utilityRow, { backgroundColor: colors.bg.surface }]}>
+    <View style={[styles.utilityRow, { backgroundColor: rowBg }]}>
       <View style={styles.utilityLeft}>
         {icon}
         <View style={{ gap: 1 }}>
@@ -83,7 +86,7 @@ function SecretUtilityRow({
           accessibilityLabel={revealed ? `Hide ${label}` : `Reveal ${label}`}
           hitSlop={8}
           onPress={onToggleReveal}
-          style={[styles.miniCircle, { backgroundColor: colors.bg.subtle }]}
+          style={[styles.miniCircle, { backgroundColor: pillBg }]}
         >
           {revealed ? (
             <EyeSlash size={15} weight="regular" color={colors.icon.default} />
@@ -99,7 +102,7 @@ function SecretUtilityRow({
           onPress={onCopy}
           style={[
             styles.miniCircle,
-            { backgroundColor: copied ? colors.status.successBg : colors.bg.subtle },
+            { backgroundColor: copied ? colors.status.successBg : pillBg },
           ]}
         >
           {copied ? (
@@ -158,6 +161,7 @@ function BankDetailSheetInner({
 }: Omit<BankDetailSheetProps, 'bank'> & { bank: BankRecord }) {
   const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+  const pillBg = isLight ? colors.bg.surface : colors.bg.subtle;
 
   const [cardRevealed, setCardRevealed] = useState(false);
   const [transferPinRevealed, setTransferPinRevealed] = useState(false);
@@ -310,9 +314,7 @@ function BankDetailSheetInner({
                   style={[
                     styles.virtualCard,
                     {
-                      backgroundColor: colors.bg.surface,
-                      borderColor: colors.border.default,
-                      borderWidth: isLight ? 1 : 0,
+                      backgroundColor: isLight ? colors.bg.subtle : colors.bg.surface,
                     },
                   ]}
                 >
@@ -361,7 +363,7 @@ function BankDetailSheetInner({
                         accessibilityLabel={cardRevealed ? 'Hide card secrets' : 'Reveal card secrets'}
                         hitSlop={8}
                         onPress={() => setCardRevealed((prev) => !prev)}
-                        style={[styles.miniCircle, { backgroundColor: colors.bg.subtle }]}
+                        style={[styles.miniCircle, { backgroundColor: pillBg }]}
                       >
                         {cardRevealed ? (
                           <EyeSlash size={15} weight="regular" color={colors.icon.default} />
@@ -462,7 +464,7 @@ function BankDetailSheetInner({
               ) : null}
 
               {dueStatus ? (
-                <View style={[styles.utilityRow, { backgroundColor: colors.bg.surface }]}>
+                <View style={[styles.utilityRow, { backgroundColor: isLight ? colors.bg.subtle : colors.bg.surface }]}>
                   <View style={styles.utilityLeft}>
                     <Bell
                       size={17}
@@ -515,7 +517,7 @@ function BankDetailSheetInner({
               ) : null}
 
               {bank.notes.trim() ? (
-                <View style={[styles.notesBox, { backgroundColor: colors.bg.surface }]}>
+                <View style={[styles.notesBox, { backgroundColor: isLight ? colors.bg.subtle : colors.bg.surface }]}>
                   <Text style={[typography.caption, { color: colors.text.tertiary }]}>Notes</Text>
                   <Text style={[typography.body, { color: colors.text.secondary }]}>
                     {bank.notes}
@@ -719,9 +721,7 @@ function BankFormSheetInner({
                         style={[
                           styles.currencyPill,
                           {
-                            backgroundColor: active ? colors.bg.brand : colors.bg.surface,
-                            borderColor: active ? colors.border.brandEdge : colors.border.default,
-                            borderWidth: isLight ? 1 : 0,
+                            backgroundColor: active ? colors.bg.brand : colors.bg.subtle,
                           },
                         ]}
                       >

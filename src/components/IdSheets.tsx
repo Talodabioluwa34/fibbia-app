@@ -92,6 +92,8 @@ function IdDetailSheetInner({
   const badge = getIdBadge(record);
   const expiryStatus = calculateCardExpiryStatus(record.expiryDate);
 
+  const rowBg = isLight ? colors.bg.subtle : colors.bg.surface;
+
   const triggerCopy = (value: string, label: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onCopy(value, label);
@@ -226,7 +228,7 @@ function IdDetailSheetInner({
               </View>
 
               {record.expiryDate.trim() ? (
-                <View style={[styles.infoRow, { backgroundColor: colors.bg.surface }]}>
+                <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
                   <View style={styles.infoLeft}>
                     <CalendarBlank
                       size={17}
@@ -271,7 +273,7 @@ function IdDetailSheetInner({
               ) : null}
 
               {record.issueDate.trim() ? (
-                <View style={[styles.infoRow, { backgroundColor: colors.bg.surface }]}>
+                <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
                   <View style={styles.infoLeft}>
                     <CalendarBlank size={17} weight="regular" color={colors.icon.default} />
                     <View style={{ gap: 1 }}>
@@ -290,7 +292,7 @@ function IdDetailSheetInner({
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => triggerCopy(record.issuer, `${record.title} issuer`)}
-                  style={[styles.infoRow, { backgroundColor: colors.bg.surface }]}
+                  style={[styles.infoRow, { backgroundColor: rowBg }]}
                 >
                   <View style={styles.infoLeft}>
                     <Buildings size={17} weight="regular" color={colors.icon.default} />
@@ -311,7 +313,7 @@ function IdDetailSheetInner({
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => triggerCopy(record.extraInfo, `${record.title} details`)}
-                  style={[styles.infoRow, { backgroundColor: colors.bg.surface }]}
+                  style={[styles.infoRow, { backgroundColor: rowBg }]}
                 >
                   <View style={styles.infoLeft}>
                     <Note size={17} weight="regular" color={colors.icon.default} />
@@ -492,9 +494,7 @@ function IdFormSheetInner({
                       style={[
                         styles.presetChip,
                         {
-                          backgroundColor: active ? colors.bg.brand : colors.bg.surface,
-                          borderColor: active ? colors.border.brandEdge : colors.border.default,
-                          borderWidth: isLight ? 1 : 0,
+                          backgroundColor: active ? colors.bg.brand : colors.bg.subtle,
                         },
                       ]}
                     >

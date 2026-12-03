@@ -16,8 +16,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 
 export default function RecoveryKeyScreen() {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
+  const { colors } = useTheme();
   const router = useRouter();
   const { recoveryWords, copySensitiveWithAutoClear, clipboardToast } = useVaultPreview();
 
@@ -68,8 +67,6 @@ export default function RecoveryKeyScreen() {
             styles.gridCard,
             {
               backgroundColor: colors.bg.surface,
-              borderColor: colors.border.default,
-              borderWidth: isLight ? 1 : 0,
             },
           ]}
         >
