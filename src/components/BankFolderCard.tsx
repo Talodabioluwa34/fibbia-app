@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import {
   BankRecord,
   getBankInitials,
@@ -7,10 +8,10 @@ import {
   trailingDigits,
 } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radius, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, spacing, typography } from '@/theme/tokens';
 
 interface BankFolderArtworkProps {
-  bank: Pick<BankRecord, 'bankName' | 'tint' | 'pinned'>;
+  bank: Pick<BankRecord, 'bankName' | 'tint' | 'pinned' | 'currency'>;
   variant?: 'grid' | 'hero';
 }
 
@@ -19,106 +20,148 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
   const isLight = resolvedMode === 'light';
   const swatch = getBankSwatch(bank.tint);
 
-  const backBg = isLight ? swatch.folderLightBack : swatch.folderDarkBack;
-  const frontBg = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
+  const backFill = isLight ? swatch.folderLightBack : swatch.folderDarkBack;
+  const frontTop = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
+  const frontBottom = isLight ? swatch.folderLightBack : swatch.folderDarkBack;
   const badgeBg = isLight ? swatch.badgeLightBg : swatch.badgeDarkBg;
-  const paperBg = isLight ? '#FFFFFF' : '#2D2D33';
-  const scaleSize = variant === 'hero' ? 0.78 : 1;
+  const slipMainBg = isLight ? '#FFFFFF' : '#2E2F36';
+  const slipBackBg = isLight ? '#F3F1ED' : '#25262C';
+  const lineTint = isLight ? '#DDD8D0' : '#43454E';
+  const topHighlight = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.12)';
+
+  const isHero = variant === 'hero';
+  const width = isHero ? 128 : 168;
+  const height = isHero ? 104 : 136;
 
   return (
-    <View style={[styles.folderWrap, variant === 'hero' && { width: 122 }]}>
-      <View
-        style={[
-          styles.folderTab,
-          {
-            backgroundColor: backBg,
-            width: Math.round(64 * scaleSize),
-            height: Math.round(22 * scaleSize),
-          },
-        ]}
-      />
+    <View style={[styles.artBox, { width, height }]}>
+      <Svg width="100%" height="100%" viewBox="0 0 180 144" fill="none">
+        <Defs>
+          <LinearGradient id={`pocket-${bank.tint}-${variant}`} x1="0" y1="30" x2="0" y2="144" gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={frontTop} />
+            <Stop offset="1" stopColor={frontBottom} />
+          </LinearGradient>
+        </Defs>
 
-      <View
-        style={[
-          styles.folderBackBody,
-          {
-            backgroundColor: backBg,
-            top: Math.round(10 * scaleSize),
-            borderRadius: variant === 'hero' ? 16 : 20,
-          },
-        ]}
-      />
-
-      <View
-        style={[
-          styles.peekingCard,
-          {
-            backgroundColor: paperBg,
-            right: Math.round(14 * scaleSize),
-            top: Math.round(3 * scaleSize),
-            width: Math.round(68 * scaleSize),
-            height: Math.round(36 * scaleSize),
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.peekDot,
-            {
-              backgroundColor: bank.pinned ? colors.status.successInk : swatch.accent,
-            },
-          ]}
+        {/* Unified continuous folder back plate with curved tab shoulder */}
+        <Path
+          d="M 16 10 H 64 C 73 10 78 14 84 22 C 88 26 93 28 100 28 H 164 C 173 28 178 34 178 44 V 126 C 178 136 172 142 162 142 H 18 C 8 142 2 136 2 126 V 26 C 2 16 8 10 16 10 Z"
+          fill={backFill}
         />
-      </View>
 
-      <View
+        {/* Secondary back slip */}
+        <Rect
+          x={64}
+          y={13}
+          width={88}
+          height={46}
+          rx={9}
+          transform="rotate(-4 64 13)"
+          fill={slipBackBg}
+        />
+
+        {/* Primary peeking vault slip with verified status dot */}
+        <Rect
+          x={82}
+          y={15}
+          width={80}
+          height={48}
+          rx={10}
+          transform="rotate(3 82 15)"
+          fill={slipMainBg}
+        />
+        <Rect
+          x={92}
+          y={23}
+          width={8}
+          height={8}
+          rx={4}
+          transform="rotate(3 92 23)"
+          fill={bank.pinned ? colors.status.successInk : swatch.accent}
+        />
+        <Rect
+          x={106}
+          y={25}
+          width={40}
+          height={3.5}
+          rx={1.75}
+          transform="rotate(3 106 25)"
+          fill={lineTint}
+        />
+
+        {/* Overlapping front pocket with subtle soft gradient */}
+        <Path
+          d="M 2 44 C 2 35 8 30 18 30 H 162 C 172 30 178 35 178 44 V 124 C 178 135 171 142 160 142 H 20 C 9 142 2 135 2 124 V 44 Z"
+          fill={`url(#pocket-${bank.tint}-${variant})`}
+        />
+
+        {/* Subtle top rim specular highlight */}
+        <Path
+          d="M 18 31 H 162"
+          stroke={topHighlight}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+        />
+
+        {/* Embossed Fibbia clasp emblem at bottom-left */}
+        <Rect
+          x={14}
+          y={114}
+          width={15}
+          height={10}
+          rx={2.5}
+          stroke={swatch.accent}
+          strokeOpacity={0.5}
+          strokeWidth={1.6}
+        />
+        <Rect
+          x={23}
+          y={118}
+          width={6.5}
+          height={2}
+          rx={1}
+          fill={swatch.accent}
+          fillOpacity={0.5}
+        />
+      </Svg>
+
+      {/* Crisp bottom-left fibbia stamp next to SVG clasp */}
+      <Text
         style={[
-          styles.frontPocket,
+          styles.fibbiaStamp,
           {
-            backgroundColor: frontBg,
-            marginTop: Math.round(16 * scaleSize),
-            height: variant === 'hero' ? 88 : 116,
-            borderRadius: variant === 'hero' ? 16 : 20,
-            padding: variant === 'hero' ? spacing[3] : spacing[3],
+            color: swatch.accent,
+            left: isHero ? 24 : 31,
+            bottom: isHero ? 13 : 17,
+            fontSize: isHero ? 9.5 : 11,
           },
         ]}
       >
-        <View style={styles.pocketTopLine} />
+        fibbia
+      </Text>
 
-        <View style={styles.pocketBottomRow}>
-          <Text
-            style={[
-              styles.fibbiaStamp,
-              {
-                color: swatch.accent,
-                fontSize: variant === 'hero' ? 10 : 11,
-              },
-            ]}
-          >
-            fibbia
-          </Text>
-
-          <View
-            style={[
-              styles.monogramTile,
-              {
-                backgroundColor: badgeBg,
-                width: variant === 'hero' ? 36 : 44,
-                height: variant === 'hero' ? 36 : 44,
-                borderRadius: variant === 'hero' ? 10 : 13,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                variant === 'hero' ? typography.label : typography.section,
-                { color: swatch.accent, fontFamily: fontFamilies.sansBold },
-              ]}
-            >
-              {getBankInitials(bank.bankName)}
-            </Text>
-          </View>
-        </View>
+      {/* Clean tactile monogram tile at bottom-right */}
+      <View
+        style={[
+          styles.monogramTile,
+          {
+            backgroundColor: badgeBg,
+            width: isHero ? 36 : 44,
+            height: isHero ? 36 : 44,
+            borderRadius: isHero ? 11 : 13,
+            right: isHero ? 11 : 14,
+            bottom: isHero ? 11 : 14,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            isHero ? typography.label : typography.section,
+            { color: swatch.accent, fontFamily: fontFamilies.sansBold },
+          ]}
+        >
+          {getBankInitials(bank.bankName)}
+        </Text>
       </View>
     </View>
   );
@@ -137,11 +180,11 @@ export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardPro
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${bank.bankName} ${bank.label ? `${bank.label} ` : ''}ending in ${tail}`}
+      accessibilityLabel={`${bank.bankName} ending in ${tail}`}
       accessibilityHint="Tap for details, hold to copy account number"
       onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={260}
+      delayLongPress={250}
       style={({ pressed }) => [
         styles.cardWrap,
         {
@@ -153,7 +196,10 @@ export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardPro
       <BankFolderArtwork bank={bank} variant="grid" />
 
       <View style={styles.captionRow}>
-        <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}>
+        <Text
+          numberOfLines={1}
+          style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+        >
           {bank.bankName}
         </Text>
         <Text style={[typography.label, { color: colors.text.tertiary }]}>
@@ -170,79 +216,38 @@ const styles = StyleSheet.create({
     width: '48%',
     alignItems: 'center',
     gap: spacing[2],
-    paddingBottom: spacing[2],
+    paddingBottom: spacing[1],
   },
-  folderWrap: {
-    width: '100%',
+  artBox: {
     position: 'relative',
-  },
-  folderTab: {
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    marginLeft: 2,
-  },
-  folderBackBody: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  peekingCard: {
-    position: 'absolute',
-    borderRadius: 10,
-    transform: [{ rotate: '4deg' }],
-    padding: 6,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  peekDot: {
-    width: 7,
-    height: 7,
-    borderRadius: radius.full,
-  },
-  frontPocket: {
-    width: '100%',
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  pocketTopLine: {
-    height: 1,
-    opacity: 0.08,
-  },
-  pocketBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    shadowRadius: 12,
+    elevation: 4,
   },
   fibbiaStamp: {
+    position: 'absolute',
     fontFamily: fontFamilies.sansSemiBold,
-    letterSpacing: -0.2,
+    letterSpacing: -0.25,
     opacity: 0.56,
-    paddingLeft: 2,
-    paddingBottom: 2,
   },
   monogramTile: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: '-3deg' }],
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 3,
   },
   captionRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'center',
-    gap: spacing[2],
+    gap: 6,
     paddingHorizontal: spacing[1],
   },
 });

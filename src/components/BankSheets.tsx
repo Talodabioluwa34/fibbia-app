@@ -11,27 +11,21 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
-  Bank,
   Bell,
-  CalendarBlank,
   Check,
-  Coins,
   Copy,
   CreditCard,
   Eye,
   EyeSlash,
   IdentificationCard,
   Key,
-  LockSimple,
   PencilSimple,
   PushPin,
-  Shield,
   Trash,
-  User,
   X,
 } from 'phosphor-react-native';
 import { BankFolderArtwork } from '@/components/BankFolderCard';
-import { VaultButton, VaultInput } from '@/components/ui';
+import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
 import {
   BANK_SWATCHES,
   BankDraft,
@@ -50,92 +44,70 @@ import {
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 
-interface DetailSpecRowProps {
+interface SecretUtilityRowProps {
   icon: React.ReactNode;
   label: string;
   value: string;
-  mono?: boolean;
-  secret?: boolean;
-  revealed?: boolean;
-  copied?: boolean;
-  valueColor?: string;
-  onToggleReveal?: () => void;
-  onCopy?: () => void;
-  showDivider?: boolean;
+  revealed: boolean;
+  copied: boolean;
+  onToggleReveal: () => void;
+  onCopy: () => void;
 }
 
-function DetailSpecRow({
+function SecretUtilityRow({
   icon,
   label,
   value,
-  mono = false,
-  secret = false,
-  revealed = false,
-  copied = false,
-  valueColor,
+  revealed,
+  copied,
   onToggleReveal,
   onCopy,
-  showDivider = true,
-}: DetailSpecRowProps) {
+}: SecretUtilityRowProps) {
   const { colors } = useTheme();
-  const displayValue = secret && !revealed ? '••••••' : value;
 
   return (
-    <View
-      style={[
-        styles.specRowWrap,
-        showDivider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border.default },
-      ]}
-    >
-      <View style={styles.specLeft}>
+    <View style={[styles.utilityRow, { backgroundColor: colors.bg.surface }]}>
+      <View style={styles.utilityLeft}>
         {icon}
-        <Text style={[typography.label, { color: colors.text.secondary }]}>{label}</Text>
+        <View style={{ gap: 1 }}>
+          <Text style={[typography.caption, { color: colors.text.tertiary }]}>{label}</Text>
+          <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
+            {revealed ? value : '••••••'}
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.specRight}>
+      <View style={styles.utilityActions}>
         <Pressable
-          accessibilityRole={onCopy ? 'button' : undefined}
-          disabled={!onCopy}
-          onPress={onCopy}
-          hitSlop={6}
-          style={styles.specValueHit}
+          accessibilityRole="button"
+          accessibilityLabel={revealed ? `Hide ${label}` : `Reveal ${label}`}
+          hitSlop={8}
+          onPress={onToggleReveal}
+          style={[styles.miniCircle, { backgroundColor: colors.bg.subtle }]}
         >
-          <Text
-            numberOfLines={1}
-            style={[
-              mono ? typography.monoSecret : typography.bodyStrong,
-              {
-                color: copied ? colors.status.successInk : valueColor ?? colors.text.primary,
-                textAlign: 'right',
-              },
-            ]}
-          >
-            {displayValue}
-          </Text>
-          {onCopy ? (
-            copied ? (
-              <Check size={14} weight="bold" color={colors.status.successInk} />
-            ) : (
-              <Copy size={14} weight="regular" color={colors.text.tertiary} />
-            )
-          ) : null}
+          {revealed ? (
+            <EyeSlash size={15} weight="regular" color={colors.icon.default} />
+          ) : (
+            <Eye size={15} weight="regular" color={colors.icon.default} />
+          )}
         </Pressable>
 
-        {onToggleReveal ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={revealed ? `Hide ${label}` : `Reveal ${label}`}
-            hitSlop={8}
-            onPress={onToggleReveal}
-            style={[styles.eyeBtn, { backgroundColor: colors.bg.subtle }]}
-          >
-            {revealed ? (
-              <EyeSlash size={15} weight="regular" color={colors.icon.default} />
-            ) : (
-              <Eye size={15} weight="regular" color={colors.icon.default} />
-            )}
-          </Pressable>
-        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Copy ${label}`}
+          hitSlop={8}
+          onPress={onCopy}
+          style={[
+            styles.miniCircle,
+            { backgroundColor: copied ? colors.status.successBg : colors.bg.subtle },
+          ]}
+        >
+          {copied ? (
+            <Check size={15} weight="bold" color={colors.status.successInk} />
+          ) : (
+            <Copy size={15} weight="regular" color={colors.icon.default} />
+          )}
+        </Pressable>
       </View>
     </View>
   );
@@ -184,243 +156,387 @@ function BankDetailSheetInner({
   onTogglePin,
   onCopy,
 }: Omit<BankDetailSheetProps, 'bank'> & { bank: BankRecord }) {
-  const { colors } = useTheme();
-  const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
+
+  const [cardRevealed, setCardRevealed] = useState(false);
+  const [transferPinRevealed, setTransferPinRevealed] = useState(false);
+  const [bvnRevealed, setBvnRevealed] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const swatch = getBankSwatch(bank.tint);
   const expiryStatus = calculateCardExpiryStatus(bank.cardExpiry);
   const dueStatus = calculateNextDueDate(bank.dueDay);
 
-  const toggleReveal = (key: string) => {
-    setRevealedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const cardDigits = bank.cardNumber.replace(/\D/g, '');
+  const hasCardSection = Boolean(
+    cardDigits || bank.cardExpiry.trim() || bank.cvv.trim() || bank.cardPin.trim(),
+  );
 
   const triggerCopy = (value: string, label: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onCopy(value, label);
   };
 
-  const cardDigits = bank.cardNumber.replace(/\D/g, '');
-  const cardRevealed = Boolean(revealedKeys.cardNumber);
+  const subtitleParts = [bank.label.trim(), getCurrencyDisplay(bank.currency)].filter(Boolean);
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={[styles.scrim, { backgroundColor: colors.bg.scrim }]} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[styles.detailSheet, { backgroundColor: colors.bg.surfaceElevated }]}
-        >
-          <View style={styles.detailTopControls}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={bank.pinned ? 'Unpin bank' : 'Pin bank'}
-              onPress={() => onTogglePin(bank.id)}
-              style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-            >
-              <PushPin
-                size={17}
-                weight={bank.pinned ? 'fill' : 'regular'}
-                color={bank.pinned ? swatch.accent : colors.icon.default}
-              />
-            </Pressable>
-
-            <View style={styles.peekingFolderAnchor} pointerEvents="none">
-              <BankFolderArtwork bank={bank} variant="hero" />
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close details"
-              onPress={onClose}
-              style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-            >
-              <X size={17} weight="bold" color={colors.icon.default} />
-            </Pressable>
+        <View style={styles.sheetOuter}>
+          <View style={styles.peekingHeroWrap} pointerEvents="none">
+            <BankFolderArtwork bank={bank} variant="hero" />
           </View>
 
-          <View style={styles.detailHeaderBlock}>
-            <View style={styles.titleRow}>
-              <Text style={[typography.title, { color: colors.text.primary }]}>
-                {bank.bankName}
-              </Text>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.detailSheet, { backgroundColor: colors.bg.surfaceElevated }]}
+          >
+            <View style={styles.detailTopControls}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Edit ${bank.bankName}`}
-                hitSlop={10}
-                onPress={() => onEdit(bank)}
-                style={styles.inlineEditBtn}
+                accessibilityLabel={bank.pinned ? 'Unpin bank' : 'Pin bank'}
+                onPress={() => onTogglePin(bank.id)}
+                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
               >
-                <PencilSimple size={17} weight="regular" color={colors.icon.default} />
+                <PushPin
+                  size={17}
+                  weight={bank.pinned ? 'fill' : 'regular'}
+                  color={bank.pinned ? swatch.accent : colors.icon.default}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close details"
+                onPress={onClose}
+                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
+              >
+                <X size={17} weight="bold" color={colors.icon.default} />
               </Pressable>
             </View>
 
-            {bank.label.trim() ? (
-              <Text style={[typography.label, { color: colors.text.secondary }]}>
-                {bank.label}
-              </Text>
-            ) : null}
-          </View>
-
-          <ScrollView
-            style={styles.detailScroll}
-            contentContainerStyle={styles.detailRows}
-            showsVerticalScrollIndicator={false}
-          >
-            <DetailSpecRow
-              icon={<Bank size={17} weight="regular" color={colors.icon.default} />}
-              label="Account number"
-              value={bank.accountNumber}
-              mono
-              copied={copiedFieldLabel === `${bank.bankName} account`}
-              onCopy={() => triggerCopy(bank.accountNumber, `${bank.bankName} account`)}
-            />
-
-            {bank.accountHolder.trim() ? (
-              <DetailSpecRow
-                icon={<User size={17} weight="regular" color={colors.icon.default} />}
-                label="Account name"
-                value={bank.accountHolder}
-                copied={copiedFieldLabel === `${bank.bankName} name`}
-                onCopy={() => triggerCopy(bank.accountHolder, `${bank.bankName} name`)}
-              />
-            ) : null}
-
-            <DetailSpecRow
-              icon={<Coins size={17} weight="regular" color={colors.icon.default} />}
-              label="Currency"
-              value={getCurrencyDisplay(bank.currency)}
-            />
-
-            {bank.transferPin.trim() ? (
-              <DetailSpecRow
-                icon={<Key size={17} weight="regular" color={colors.icon.default} />}
-                label="Transfer PIN"
-                value={bank.transferPin}
-                mono
-                secret
-                revealed={Boolean(revealedKeys.transferPin)}
-                copied={copiedFieldLabel === `${bank.bankName} transfer PIN`}
-                onToggleReveal={() => toggleReveal('transferPin')}
-                onCopy={() => triggerCopy(bank.transferPin, `${bank.bankName} transfer PIN`)}
-              />
-            ) : null}
-
-            {cardDigits ? (
-              <DetailSpecRow
-                icon={<CreditCard size={17} weight="regular" color={colors.icon.default} />}
-                label="Card number"
-                value={formatCardNumberDisplay(cardDigits, cardRevealed)}
-                mono
-                revealed={cardRevealed}
-                copied={copiedFieldLabel === `${bank.bankName} card`}
-                onToggleReveal={() => toggleReveal('cardNumber')}
-                onCopy={() => triggerCopy(cardDigits, `${bank.bankName} card`)}
-              />
-            ) : null}
-
-            {bank.cardExpiry.trim() ? (
-              <DetailSpecRow
-                icon={<CalendarBlank size={17} weight="regular" color={colors.icon.default} />}
-                label="Card expiry"
-                value={
-                  expiryStatus
-                    ? `${bank.cardExpiry.trim()} · ${expiryStatus.statusText}`
-                    : bank.cardExpiry.trim()
-                }
-                valueColor={expiryStatus?.urgent ? colors.status.warningInk : undefined}
-                copied={copiedFieldLabel === `${bank.bankName} expiry`}
-                onCopy={() => triggerCopy(bank.cardExpiry.trim(), `${bank.bankName} expiry`)}
-              />
-            ) : null}
-
-            {bank.cvv.trim() ? (
-              <DetailSpecRow
-                icon={<Shield size={17} weight="regular" color={colors.icon.default} />}
-                label="CVV"
-                value={bank.cvv}
-                mono
-                secret
-                revealed={Boolean(revealedKeys.cvv)}
-                copied={copiedFieldLabel === `${bank.bankName} CVV`}
-                onToggleReveal={() => toggleReveal('cvv')}
-                onCopy={() => triggerCopy(bank.cvv, `${bank.bankName} CVV`)}
-              />
-            ) : null}
-
-            {bank.cardPin.trim() ? (
-              <DetailSpecRow
-                icon={<LockSimple size={17} weight="regular" color={colors.icon.default} />}
-                label="Card PIN"
-                value={bank.cardPin}
-                mono
-                secret
-                revealed={Boolean(revealedKeys.cardPin)}
-                copied={copiedFieldLabel === `${bank.bankName} card PIN`}
-                onToggleReveal={() => toggleReveal('cardPin')}
-                onCopy={() => triggerCopy(bank.cardPin, `${bank.bankName} card PIN`)}
-              />
-            ) : null}
-
-            {dueStatus ? (
-              <DetailSpecRow
-                icon={<Bell size={17} weight="regular" color={colors.icon.default} />}
-                label="Monthly due"
-                value={`${dueStatus.nextDateText} · ${dueStatus.countdownText}`}
-                valueColor={dueStatus.soon ? colors.status.warningInk : undefined}
-                showDivider={Boolean(bank.bvn.trim() || bank.notes.trim())}
-              />
-            ) : null}
-
-            {bank.bvn.trim() ? (
-              <DetailSpecRow
-                icon={<IdentificationCard size={17} weight="regular" color={colors.icon.default} />}
-                label="BVN / ID"
-                value={bank.bvn}
-                mono
-                secret
-                revealed={Boolean(revealedKeys.bvn)}
-                copied={copiedFieldLabel === `${bank.bankName} BVN`}
-                onToggleReveal={() => toggleReveal('bvn')}
-                onCopy={() => triggerCopy(bank.bvn, `${bank.bankName} BVN`)}
-                showDivider={Boolean(bank.notes.trim())}
-              />
-            ) : null}
-
-            {bank.notes.trim() ? (
-              <View style={{ gap: spacing[1], paddingTop: spacing[3] }}>
-                <Text style={[typography.caption, { color: colors.text.tertiary }]}>Notes</Text>
-                <Text style={[typography.body, { color: colors.text.secondary }]}>
-                  {bank.notes}
+            <View style={styles.detailHeaderBlock}>
+              <View style={styles.titleRow}>
+                <Text style={[typography.title, { color: colors.text.primary }]}>
+                  {bank.bankName}
                 </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${bank.bankName}`}
+                  hitSlop={10}
+                  onPress={() => onEdit(bank)}
+                  style={styles.inlineEditBtn}
+                >
+                  <PencilSimple size={17} weight="regular" color={colors.icon.default} />
+                </Pressable>
               </View>
-            ) : null}
 
-            <View style={styles.detailFooter}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  if (!confirmDelete) {
-                    setConfirmDelete(true);
-                    return;
-                  }
-                  onDelete(bank.id);
-                }}
+              <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                {subtitleParts.join(' · ')}
+              </Text>
+            </View>
+
+            <ScrollView
+              style={styles.detailScroll}
+              contentContainerStyle={styles.detailBody}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Hero #1: Primary Account Slab (number + holder right at thumb height) */}
+              <View
                 style={[
-                  styles.deleteBtn,
+                  styles.accountHeroCard,
                   {
-                    backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
+                    backgroundColor: isLight ? swatch.folderLightFront : swatch.folderDarkFront,
                   },
                 ]}
               >
-                <Trash size={15} weight="regular" color={colors.text.danger} />
-                <Text style={[typography.label, { color: colors.text.danger }]}>
-                  {confirmDelete ? 'Tap again to delete' : 'Delete bank'}
-                </Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </Pressable>
+                <View style={styles.accountHeroTop}>
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    Account number
+                  </Text>
+                  {bank.accountHolder.trim() ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      onPress={() => triggerCopy(bank.accountHolder, `${bank.bankName} name`)}
+                      style={styles.holderCopyHit}
+                    >
+                      <Text
+                        style={[
+                          typography.caption,
+                          {
+                            color:
+                              copiedFieldLabel === `${bank.bankName} name`
+                                ? colors.status.successInk
+                                : colors.text.secondary,
+                          },
+                        ]}
+                      >
+                        {bank.accountHolder}
+                      </Text>
+                      <Copy size={12} weight="regular" color={colors.text.tertiary} />
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <View style={styles.accountHeroBottom}>
+                  <Text style={[styles.heroAccountNum, { color: colors.text.primary }]}>
+                    {bank.accountNumber}
+                  </Text>
+                  <ActionPill
+                    label="Copy"
+                    copied={copiedFieldLabel === `${bank.bankName} account`}
+                    onPress={() => triggerCopy(bank.accountNumber, `${bank.bankName} account`)}
+                  />
+                </View>
+              </View>
+
+              {/* Hero #2: Sculpted Virtual Card Block (grouped cleanly when card data exists) */}
+              {hasCardSection ? (
+                <View
+                  style={[
+                    styles.virtualCard,
+                    {
+                      backgroundColor: colors.bg.surface,
+                      borderColor: colors.border.default,
+                      borderWidth: isLight ? 1 : 0,
+                    },
+                  ]}
+                >
+                  <View style={styles.cardHeaderRow}>
+                    <View style={styles.cardHeaderLeft}>
+                      <CreditCard size={17} weight="regular" color={swatch.accent} />
+                      <Text style={[typography.label, { color: colors.text.secondary }]}>
+                        Debit / Bank card
+                      </Text>
+                    </View>
+
+                    <View style={styles.cardHeaderRight}>
+                      {bank.cardExpiry.trim() ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() =>
+                            triggerCopy(bank.cardExpiry.trim(), `${bank.bankName} expiry`)
+                          }
+                          style={[
+                            styles.expiryPill,
+                            {
+                              backgroundColor: expiryStatus?.urgent
+                                ? colors.status.warningBg
+                                : colors.bg.subtle,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              typography.caption,
+                              {
+                                color: expiryStatus?.urgent
+                                  ? colors.status.warningInk
+                                  : colors.text.secondary,
+                              },
+                            ]}
+                          >
+                            {bank.cardExpiry.trim()}
+                            {expiryStatus ? ` · ${expiryStatus.statusText}` : ''}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={cardRevealed ? 'Hide card secrets' : 'Reveal card secrets'}
+                        hitSlop={8}
+                        onPress={() => setCardRevealed((prev) => !prev)}
+                        style={[styles.miniCircle, { backgroundColor: colors.bg.subtle }]}
+                      >
+                        {cardRevealed ? (
+                          <EyeSlash size={15} weight="regular" color={colors.icon.default} />
+                        ) : (
+                          <Eye size={15} weight="regular" color={colors.icon.default} />
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  {cardDigits ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => triggerCopy(cardDigits, `${bank.bankName} card`)}
+                      style={styles.cardNumRow}
+                    >
+                      <Text
+                        style={[
+                          typography.monoSecret,
+                          {
+                            color:
+                              copiedFieldLabel === `${bank.bankName} card`
+                                ? colors.status.successInk
+                                : colors.text.primary,
+                            fontSize: 16,
+                          },
+                        ]}
+                      >
+                        {formatCardNumberDisplay(cardDigits, cardRevealed)}
+                      </Text>
+                      <Copy size={15} weight="regular" color={colors.text.tertiary} />
+                    </Pressable>
+                  ) : null}
+
+                  {bank.cvv.trim() || bank.cardPin.trim() ? (
+                    <View style={styles.cardSecretsRow}>
+                      {bank.cvv.trim() ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => triggerCopy(bank.cvv, `${bank.bankName} CVV`)}
+                          style={[
+                            styles.secretChip,
+                            {
+                              backgroundColor:
+                                copiedFieldLabel === `${bank.bankName} CVV`
+                                  ? colors.status.successBg
+                                  : colors.bg.subtle,
+                            },
+                          ]}
+                        >
+                          <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                            CVV
+                          </Text>
+                          <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
+                            {cardRevealed ? bank.cvv : '•••'}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+
+                      {bank.cardPin.trim() ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => triggerCopy(bank.cardPin, `${bank.bankName} card PIN`)}
+                          style={[
+                            styles.secretChip,
+                            {
+                              backgroundColor:
+                                copiedFieldLabel === `${bank.bankName} card PIN`
+                                  ? colors.status.successBg
+                                  : colors.bg.subtle,
+                            },
+                          ]}
+                        >
+                          <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                            Card PIN
+                          </Text>
+                          <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
+                            {cardRevealed ? bank.cardPin : '••••'}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {/* Clean Utility Rows: Transfer PIN, Monthly Due Countdown, BVN, Notes */}
+              {bank.transferPin.trim() ? (
+                <SecretUtilityRow
+                  icon={<Key size={17} weight="regular" color={colors.icon.default} />}
+                  label="Transfer PIN"
+                  value={bank.transferPin}
+                  revealed={transferPinRevealed}
+                  copied={copiedFieldLabel === `${bank.bankName} transfer PIN`}
+                  onToggleReveal={() => setTransferPinRevealed((prev) => !prev)}
+                  onCopy={() => triggerCopy(bank.transferPin, `${bank.bankName} transfer PIN`)}
+                />
+              ) : null}
+
+              {dueStatus ? (
+                <View style={[styles.utilityRow, { backgroundColor: colors.bg.surface }]}>
+                  <View style={styles.utilityLeft}>
+                    <Bell
+                      size={17}
+                      weight={dueStatus.soon ? 'fill' : 'regular'}
+                      color={dueStatus.soon ? colors.status.warningInk : colors.icon.default}
+                    />
+                    <View style={{ gap: 1 }}>
+                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                        Monthly due date
+                      </Text>
+                      <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                        {dueStatus.nextDateText}
+                      </Text>
+                    </View>
+                  </View>
+                  <View
+                    style={[
+                      styles.dueBadge,
+                      {
+                        backgroundColor: dueStatus.soon
+                          ? colors.status.warningBg
+                          : colors.bg.subtle,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.caption,
+                        {
+                          color: dueStatus.soon ? colors.status.warningInk : colors.text.secondary,
+                        },
+                      ]}
+                    >
+                      {dueStatus.countdownText}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {bank.bvn.trim() ? (
+                <SecretUtilityRow
+                  icon={<IdentificationCard size={17} weight="regular" color={colors.icon.default} />}
+                  label="BVN / ID"
+                  value={bank.bvn}
+                  revealed={bvnRevealed}
+                  copied={copiedFieldLabel === `${bank.bankName} BVN`}
+                  onToggleReveal={() => setBvnRevealed((prev) => !prev)}
+                  onCopy={() => triggerCopy(bank.bvn, `${bank.bankName} BVN`)}
+                />
+              ) : null}
+
+              {bank.notes.trim() ? (
+                <View style={[styles.notesBox, { backgroundColor: colors.bg.surface }]}>
+                  <Text style={[typography.caption, { color: colors.text.tertiary }]}>Notes</Text>
+                  <Text style={[typography.body, { color: colors.text.secondary }]}>
+                    {bank.notes}
+                  </Text>
+                </View>
+              ) : null}
+
+              <View style={styles.detailFooter}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (!confirmDelete) {
+                      setConfirmDelete(true);
+                      return;
+                    }
+                    onDelete(bank.id);
+                  }}
+                  style={[
+                    styles.deleteBtn,
+                    {
+                      backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
+                    },
+                  ]}
+                >
+                  <Trash size={15} weight="regular" color={colors.text.danger} />
+                  <Text style={[typography.label, { color: colors.text.danger }]}>
+                    {confirmDelete ? 'Tap again to delete' : 'Delete bank'}
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -768,6 +884,15 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
   },
+  sheetOuter: {
+    width: '100%',
+    maxHeight: '92%',
+    alignItems: 'center',
+  },
+  peekingHeroWrap: {
+    zIndex: 5,
+    marginBottom: -48,
+  },
   grabberWrap: {
     alignItems: 'center',
     paddingTop: spacing[3],
@@ -778,23 +903,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   detailSheet: {
+    width: '100%',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    maxHeight: '86%',
-    overflow: 'visible',
+    maxHeight: '90%',
   },
   detailTopControls: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing[4],
     paddingTop: spacing[4],
-    minHeight: 72,
-    overflow: 'visible',
-  },
-  peekingFolderAnchor: {
-    marginTop: -62,
-    alignItems: 'center',
+    minHeight: 54,
   },
   iconCircle: {
     width: 36,
@@ -807,8 +927,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[1],
-    paddingBottom: spacing[3],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[4],
   },
   titleRow: {
     flexDirection: 'row',
@@ -821,45 +941,124 @@ const styles = StyleSheet.create({
   detailScroll: {
     flexGrow: 0,
   },
-  detailRows: {
-    paddingHorizontal: spacing[5],
+  detailBody: {
+    paddingHorizontal: spacing[4],
     paddingBottom: spacing[6],
+    gap: spacing[3],
   },
-  specRowWrap: {
-    minHeight: 52,
+  accountHeroCard: {
+    borderRadius: radius.lg,
+    padding: spacing[4],
+    gap: spacing[2],
+  },
+  accountHeroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+  },
+  holderCopyHit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  accountHeroBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing[3],
-    paddingVertical: spacing[2],
   },
-  specLeft: {
+  heroAccountNum: {
+    ...typography.monoSecret,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: 0.6,
+    flexShrink: 1,
+  },
+  virtualCard: {
+    borderRadius: radius.lg,
+    padding: spacing[4],
+    gap: spacing[3],
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+  },
+  cardHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
   },
-  specRight: {
+  cardHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
-    flexShrink: 1,
   },
-  specValueHit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
+  expiryPill: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing[2],
     paddingVertical: 4,
   },
-  eyeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
+  cardNumRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 2,
+  },
+  cardSecretsRow: {
+    flexDirection: 'row',
+    gap: spacing[2],
+  },
+  secretChip: {
+    flex: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  utilityRow: {
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[3],
+  },
+  utilityLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    flex: 1,
+  },
+  utilityActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  miniCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dueBadge: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing[3],
+    paddingVertical: 5,
+  },
+  notesBox: {
+    borderRadius: radius.md,
+    padding: spacing[4],
+    gap: spacing[1],
+  },
   detailFooter: {
-    paddingTop: spacing[5],
+    paddingTop: spacing[2],
     alignItems: 'center',
   },
   deleteBtn: {
