@@ -242,7 +242,7 @@ function BankDetailSheetInner({
               contentContainerStyle={styles.detailBody}
               showsVerticalScrollIndicator={false}
             >
-              {/* Hero #1: Primary Account Slab (number + holder right at thumb height) */}
+              {/* Hero #1: Primary Account Card (Account number + Account name clearly shown & copyable) */}
               <View
                 style={[
                   styles.accountHeroCard,
@@ -251,44 +251,53 @@ function BankDetailSheetInner({
                   },
                 ]}
               >
-                <View style={styles.accountHeroTop}>
-                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
-                    Account number
-                  </Text>
-                  {bank.accountHolder.trim() ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      hitSlop={6}
-                      onPress={() => triggerCopy(bank.accountHolder, `${bank.bankName} name`)}
-                      style={styles.holderCopyHit}
-                    >
-                      <Text
-                        style={[
-                          typography.caption,
-                          {
-                            color:
-                              copiedFieldLabel === `${bank.bankName} name`
-                                ? colors.status.successInk
-                                : colors.text.secondary,
-                          },
-                        ]}
-                      >
-                        {bank.accountHolder}
-                      </Text>
-                      <Copy size={12} weight="regular" color={colors.text.tertiary} />
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                <View style={styles.accountHeroBottom}>
-                  <Text style={[styles.heroAccountNum, { color: colors.text.primary }]}>
-                    {bank.accountNumber}
-                  </Text>
+                <View style={styles.accountFieldRow}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                      Account number
+                    </Text>
+                    <Text style={[styles.heroAccountNum, { color: colors.text.primary }]}>
+                      {bank.accountNumber}
+                    </Text>
+                  </View>
                   <ActionPill
                     label="Copy"
                     copied={copiedFieldLabel === `${bank.bankName} account`}
                     onPress={() => triggerCopy(bank.accountNumber, `${bank.bankName} account`)}
                   />
+                </View>
+
+                <View
+                  style={[
+                    styles.heroDivider,
+                    { backgroundColor: colors.border.default },
+                  ]}
+                />
+
+                <View style={styles.accountFieldRow}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                      Account name
+                    </Text>
+                    {bank.accountHolder.trim() ? (
+                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                        {bank.accountHolder}
+                      </Text>
+                    ) : (
+                      <Pressable accessibilityRole="button" onPress={() => onEdit(bank)}>
+                        <Text style={[typography.label, { color: colors.text.brand }]}>
+                          Add account name
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  {bank.accountHolder.trim() ? (
+                    <ActionPill
+                      label="Copy"
+                      copied={copiedFieldLabel === `${bank.bankName} name`}
+                      onPress={() => triggerCopy(bank.accountHolder, `${bank.bankName} name`)}
+                    />
+                  ) : null}
                 </View>
               </View>
 
@@ -949,24 +958,17 @@ const styles = StyleSheet.create({
   accountHeroCard: {
     borderRadius: radius.lg,
     padding: spacing[4],
-    gap: spacing[2],
+    gap: spacing[3],
   },
-  accountHeroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[2],
-  },
-  holderCopyHit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  accountHeroBottom: {
+  accountFieldRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing[3],
+  },
+  heroDivider: {
+    height: StyleSheet.hairlineWidth,
+    opacity: 0.45,
   },
   heroAccountNum: {
     ...typography.monoSecret,
