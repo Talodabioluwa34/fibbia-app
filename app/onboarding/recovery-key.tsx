@@ -23,26 +23,26 @@ export default function RecoveryKeyScreen() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [word4Input, setWord4Input] = useState('');
-  const [word19Input, setWord19Input] = useState('');
+  const [word10Input, setWord10Input] = useState('');
   const [word4Err, setWord4Err] = useState<string | null>(null);
-  const [word19Err, setWord19Err] = useState<string | null>(null);
+  const [word10Err, setWord10Err] = useState<string | null>(null);
 
   const handleCopy = () => {
     void copySensitiveWithAutoClear(recoveryWords.join(' '), 'Recovery key');
   };
 
   const handleConfirmSpotCheck = () => {
-    const check = verifySpotCheckWords(recoveryWords, 4, word4Input, 19, word19Input);
+    const check = verifySpotCheckWords(recoveryWords, 4, word4Input, 10, word10Input);
     setWord4Err(check.firstError);
-    setWord19Err(check.secondError);
+    setWord10Err(check.secondError);
     if (check.ok) {
       setSheetOpen(false);
       router.push('/onboarding/pins');
     }
   };
 
-  const leftCol = recoveryWords.slice(0, 12);
-  const rightCol = recoveryWords.slice(12, 24);
+  const leftCol = recoveryWords.slice(0, 6);
+  const rightCol = recoveryWords.slice(6, 12);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
@@ -59,7 +59,7 @@ export default function RecoveryKeyScreen() {
             Save your recovery key
           </Text>
           <Text style={[typography.body, { color: colors.text.secondary }]}>
-            Use these 24 words if you forget your passphrase or lose this phone.
+            Use these 12 words if you forget your passphrase or lose this phone.
           </Text>
         </View>
 
@@ -85,9 +85,9 @@ export default function RecoveryKeyScreen() {
           </View>
           <View style={styles.col}>
             {rightCol.map((w, idx) => (
-              <View key={idx + 12} style={styles.wordRow}>
+              <View key={idx + 6} style={styles.wordRow}>
                 <Text style={[typography.caption, { color: colors.text.tertiary, width: 22 }]}>
-                  {idx + 13}
+                  {idx + 7}
                 </Text>
                 <Text style={[typography.monoSecret, { color: colors.text.primary }]}>{w}</Text>
               </View>
@@ -151,20 +151,20 @@ export default function RecoveryKeyScreen() {
                 error={word4Err}
               />
               <VaultInput
-                label="Word 19"
+                label="Word 10"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="Type word 19"
-                value={word19Input}
+                placeholder="Type word 10"
+                value={word10Input}
                 onChangeText={(txt) => {
-                  setWord19Input(txt);
-                  if (word19Err) setWord19Err(null);
+                  setWord10Input(txt);
+                  if (word10Err) setWord10Err(null);
                 }}
-                error={word19Err}
+                error={word10Err}
               />
               <VaultButton
                 label="Confirm"
-                disabled={!word4Input.trim() || !word19Input.trim()}
+                disabled={!word4Input.trim() || !word10Input.trim()}
                 onPress={handleConfirmSpotCheck}
               />
             </View>

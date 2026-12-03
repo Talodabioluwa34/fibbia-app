@@ -24,16 +24,16 @@ describe('Fibbia onboarding domain guards', () => {
     expect(okRes.confirmError).toBeNull();
   });
 
-  it('validates 24-word recovery key spot-check words #4 and #19', () => {
+  it('validates 12-word recovery key spot-check words #4 and #10', () => {
     const words = generateDemoRecoveryWords();
-    expect(words).toHaveLength(24);
+    expect(words).toHaveLength(12);
 
-    const fail = verifySpotCheckWords(words, 4, 'canion', 19, 'prism');
+    const fail = verifySpotCheckWords(words, 4, 'canion', 10, 'anchor');
     expect(fail.ok).toBe(false);
     expect(fail.firstError).toBe("Word 4 doesn't match your key.");
     expect(fail.secondError).toBeNull();
 
-    const pass = verifySpotCheckWords(words, 4, 'Canyon ', 19, ' prism');
+    const pass = verifySpotCheckWords(words, 4, 'Canyon ', 10, ' anchor');
     expect(pass.ok).toBe(true);
     expect(pass.firstError).toBeNull();
     expect(pass.secondError).toBeNull();

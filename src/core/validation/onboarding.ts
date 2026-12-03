@@ -52,7 +52,7 @@ export function validatePassphrasePair(
 }
 
 export function generateDemoRecoveryWords(): string[] {
-  return RECOVERY_WORDLIST.slice(0, 24);
+  return RECOVERY_WORDLIST.slice(0, 12);
 }
 
 export function verifySpotCheckWords(

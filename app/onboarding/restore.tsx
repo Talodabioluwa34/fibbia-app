@@ -69,7 +69,7 @@ export default function RestoreVaultScreen() {
                   : 'Local .fibbia file selected (preview)'}
               </Text>
               <VaultInput
-                label="Master passphrase or 24-word key"
+                label="Master passphrase or 12-word key"
                 secret
                 autoCapitalize="none"
                 autoCorrect={false}
