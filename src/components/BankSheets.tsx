@@ -280,7 +280,10 @@ function BankDetailSheetInner({
                       Account name
                     </Text>
                     {bank.accountHolder.trim() ? (
-                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                      <Text
+                        numberOfLines={2}
+                        style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+                      >
                         {bank.accountHolder}
                       </Text>
                     ) : (
@@ -761,7 +764,7 @@ function BankFormSheetInner({
 
               <VaultInput
                 label="Account name"
-                placeholder="Holder name"
+                placeholder="First Middle Last"
                 value={accountHolder}
                 onChangeText={setAccountHolder}
               />
