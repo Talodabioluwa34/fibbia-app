@@ -68,7 +68,10 @@ interface VaultPreviewState {
   privatePin: string | null;
   privateUnlocked: boolean;
   recoveryWords: string[];
+  profileName: string;
+  profileAvatarUri: string | null;
   biometricsEnabled: boolean;
+  hapticsEnabled: boolean;
   driveConnected: boolean;
   viewMode: FolderViewMode;
   banks: BankRecord[];
@@ -76,7 +79,9 @@ interface VaultPreviewState {
   logins: LoginRecord[];
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
+  setProfile: (next: { name: string; avatarUri: string | null }) => void;
   setBiometricsEnabled: (enabled: boolean) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
   setMasterPassphrase: (passphrase: string | null) => void;
   setVaultPin: (pin: string) => void;
   setPrivatePin: (pin: string) => void;
@@ -116,7 +121,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [privatePin, setPrivatePin] = useState<string | null>(null);
   const [privateUnlocked, setPrivateUnlocked] = useState(false);
   const [recoveryWords] = useState<string[]>(() => generateDemoRecoveryWords());
+  const [profileName, setProfileName] = useState('Personal Vault');
+  const [profileAvatarUri, setProfileAvatarUri] = useState<string | null>(null);
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
+  const [hapticsEnabled, setHapticsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
@@ -258,6 +266,11 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     setIds(INITIAL_IDS);
   }, []);
 
+  const setProfile = useCallback((next: { name: string; avatarUri: string | null }) => {
+    setProfileName(next.name.trim() || 'Personal Vault');
+    setProfileAvatarUri(next.avatarUri);
+  }, []);
+
   const value = useMemo<VaultPreviewState>(
     () => ({
       hasVault,
@@ -267,7 +280,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       privatePin,
       privateUnlocked,
       recoveryWords,
+      profileName,
+      profileAvatarUri,
       biometricsEnabled,
+      hapticsEnabled,
       driveConnected,
       viewMode,
       banks,
@@ -275,7 +291,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       logins,
       clipboardToast,
       clipboardSecondsLeft,
+      setProfile,
       setBiometricsEnabled,
+      setHapticsEnabled,
       setMasterPassphrase,
       setVaultPin,
       setPrivatePin,
@@ -308,6 +326,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setVaultPin(null);
         setPrivatePin(null);
         setPrivateUnlocked(false);
+        setProfileName('Personal Vault');
+        setProfileAvatarUri(null);
+        setHapticsEnabled(true);
         setDriveConnected(false);
         setViewMode('grid');
         setBanks(INITIAL_BANKS);
@@ -331,7 +352,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       privatePin,
       privateUnlocked,
       recoveryWords,
+      profileName,
+      profileAvatarUri,
       biometricsEnabled,
+      hapticsEnabled,
       driveConnected,
       viewMode,
       banks,
@@ -354,6 +378,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       toggleBackupCodeUsed,
       clearSampleItems,
       restoreSampleItems,
+      setProfile,
       clearClipboardNow,
       copySensitiveWithAutoClear,
     ],

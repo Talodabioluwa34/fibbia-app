@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -20,6 +21,8 @@ import {
   User,
   WarningCircle,
 } from 'phosphor-react-native';
+import { useVaultPreview } from '@/core/state/VaultPreviewStore';
+import { getBankInitials } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 
@@ -164,6 +167,11 @@ export function ProfileHeaderButton({
   showBackupDot?: boolean;
 }) {
   const { colors, elevation } = useTheme();
+  const { profileName, profileAvatarUri } = useVaultPreview();
+  const hasCustomName =
+    profileName.trim().length > 0 && profileName.trim() !== 'Personal Vault';
+  const initials = hasCustomName ? getBankInitials(profileName) : '';
+
   return (
     <Pressable
       onPress={onPress}
@@ -175,12 +183,28 @@ export function ProfileHeaderButton({
         style={[
           styles.profileCircle,
           {
-            backgroundColor: colors.bg.subtle,
+            backgroundColor: hasCustomName && !profileAvatarUri
+              ? colors.bg.brandSubtle
+              : colors.bg.subtle,
             boxShadow: elevation.card,
           },
         ]}
       >
-        <User size={17} weight="bold" color={colors.text.primary} />
+        <View style={styles.profileClip}>
+          {profileAvatarUri ? (
+            <Image
+              source={{ uri: profileAvatarUri }}
+              style={styles.profileAvatarImg}
+              resizeMode="cover"
+            />
+          ) : initials ? (
+            <Text style={[typography.caption, { color: colors.text.brand }]}>
+              {initials}
+            </Text>
+          ) : (
+            <User size={17} weight="bold" color={colors.text.primary} />
+          )}
+        </View>
         {showBackupDot ? (
           <View
             style={[
@@ -609,6 +633,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  profileClip: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  profileAvatarImg: {
+    width: 34,
+    height: 34,
   },
   backupDot: {
     position: 'absolute',
