@@ -174,7 +174,7 @@ function BankDetailSheetInner({
   );
 
   const triggerCopy = (value: string, label: string) => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     onCopy(value, label);
   };
 
@@ -608,10 +608,10 @@ function BankFormSheetInner({
   const [showCardAndPins, setShowCardAndPins] = useState(
     Boolean(
       initialBank?.transferPin ||
-        initialBank?.cardNumber ||
-        initialBank?.cardExpiry ||
-        initialBank?.cvv ||
-        initialBank?.cardPin,
+      initialBank?.cardNumber ||
+      initialBank?.cardExpiry ||
+      initialBank?.cvv ||
+      initialBank?.cardPin,
     ),
   );
   const [showScheduleAndNotes, setShowScheduleAndNotes] = useState(

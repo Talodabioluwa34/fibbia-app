@@ -3,15 +3,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import {
   BankRecord,
+  BankTint,
   getBankInitials,
   getBankSwatch,
   trailingDigits,
 } from '@/core/validation/banks';
+import { getIdBadge, IdRecord } from '@/core/validation/ids';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 
 interface BankFolderArtworkProps {
-  bank: Pick<BankRecord, 'bankName' | 'tint' | 'pinned' | 'currency'>;
+  bank: { bankName: string; tint: BankTint; pinned: boolean; badgeText?: string };
   variant?: 'grid' | 'hero';
 }
 
@@ -19,6 +21,7 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
   const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const swatch = getBankSwatch(bank.tint);
+  const badgeText = bank.badgeText ?? getBankInitials(bank.bankName);
 
   const backFill = isLight ? swatch.folderLightBack : swatch.folderDarkBack;
   const frontTop = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
@@ -157,10 +160,14 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
         <Text
           style={[
             isHero ? typography.label : typography.section,
-            { color: swatch.accent, fontFamily: fontFamilies.sansBold },
+            {
+              color: swatch.accent,
+              fontFamily: fontFamilies.sansBold,
+              fontSize: badgeText.length >= 3 ? (isHero ? 10 : 12) : undefined,
+            },
           ]}
         >
-          {getBankInitials(bank.bankName)}
+          {badgeText}
         </Text>
       </View>
     </View>
@@ -206,6 +213,56 @@ export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardPro
           {bank.currency !== 'NGN' ? `${bank.currency} · ` : ''}
           {tail}
         </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+interface IdFolderCardProps {
+  record: IdRecord;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps) {
+  const { colors } = useTheme();
+  const tail = trailingDigits(record.idNumber);
+  const badge = getIdBadge(record);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${record.title} ending in ${tail}`}
+      accessibilityHint="Tap for details, hold to copy ID number"
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={250}
+      style={({ pressed }) => [
+        styles.cardWrap,
+        {
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+          opacity: pressed ? 0.9 : 1,
+        },
+      ]}
+    >
+      <BankFolderArtwork
+        bank={{
+          bankName: record.title,
+          tint: record.tint,
+          pinned: record.pinned,
+          badgeText: badge,
+        }}
+        variant="grid"
+      />
+
+      <View style={styles.captionRow}>
+        <Text
+          numberOfLines={1}
+          style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+        >
+          {record.title}
+        </Text>
+        <Text style={[typography.label, { color: colors.text.tertiary }]}>{tail}</Text>
       </View>
     </Pressable>
   );

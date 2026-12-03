@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { BankDraft, BankRecord } from '@/core/validation/banks';
+import { IdDraft, IdRecord } from '@/core/validation/ids';
 import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 
 const INITIAL_BANKS: BankRecord[] = [
@@ -25,6 +26,37 @@ const INITIAL_BANKS: BankRecord[] = [
   },
 ];
 
+const INITIAL_IDS: IdRecord[] = [
+  {
+    id: 'id-nin-1',
+    category: 'nin',
+    title: 'NIN',
+    fullName: 'Talodabi Oluwadamilola Adeyemi',
+    idNumber: '48291038472',
+    issuer: 'NIMC',
+    issueDate: '',
+    expiryDate: '',
+    extraInfo: '',
+    tint: 'emerald',
+    pinned: true,
+    updatedAt: 2,
+  },
+  {
+    id: 'id-dl-2',
+    category: 'drivers_license',
+    title: "Driver's License",
+    fullName: 'Talodabi Oluwadamilola Adeyemi',
+    idNumber: 'FKJ-84210-AA9',
+    issuer: 'FRSC Lagos',
+    issueDate: '08/23',
+    expiryDate: '08/28',
+    extraInfo: 'Blood group: O+',
+    tint: 'cobalt',
+    pinned: false,
+    updatedAt: 1,
+  },
+];
+
 interface VaultPreviewState {
   hasVault: boolean;
   unlocked: boolean;
@@ -36,6 +68,7 @@ interface VaultPreviewState {
   biometricsEnabled: boolean;
   driveConnected: boolean;
   banks: BankRecord[];
+  ids: IdRecord[];
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setBiometricsEnabled: (enabled: boolean) => void;
@@ -48,6 +81,10 @@ interface VaultPreviewState {
   updateBank: (id: string, draft: BankDraft) => void;
   deleteBank: (id: string) => void;
   togglePinBank: (id: string) => void;
+  addId: (draft: IdDraft) => void;
+  updateId: (id: string, draft: IdDraft) => void;
+  deleteId: (id: string) => void;
+  togglePinId: (id: string) => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
   lockVault: () => void;
@@ -69,6 +106,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
+  const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
 
   const [clipboardToast, setClipboardToast] = useState<string | null>(null);
   const [clipboardSecondsLeft, setClipboardSecondsLeft] = useState(0);
@@ -133,6 +171,29 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     );
   }, []);
 
+  const addId = useCallback((draft: IdDraft) => {
+    const id = `id-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setIds((prev) => [{ ...draft, id, updatedAt: Date.now() }, ...prev]);
+  }, []);
+
+  const updateId = useCallback((id: string, draft: IdDraft) => {
+    setIds((prev) =>
+      prev.map((item) => (item.id === id ? { ...draft, id, updatedAt: Date.now() } : item)),
+    );
+  }, []);
+
+  const deleteId = useCallback((id: string) => {
+    setIds((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const togglePinId = useCallback((id: string) => {
+    setIds((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, pinned: !item.pinned, updatedAt: Date.now() } : item,
+      ),
+    );
+  }, []);
+
   const value = useMemo<VaultPreviewState>(
     () => ({
       hasVault,
@@ -145,6 +206,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       driveConnected,
       banks,
+      ids,
       clipboardToast,
       clipboardSecondsLeft,
       setBiometricsEnabled,
@@ -157,6 +219,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       updateBank,
       deleteBank,
       togglePinBank,
+      addId,
+      updateId,
+      deleteId,
+      togglePinId,
       completeOnboarding: () => {
         setHasVault(true);
         setUnlocked(true);
@@ -170,6 +236,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setPrivateUnlocked(false);
         setDriveConnected(false);
         setBanks(INITIAL_BANKS);
+        setIds(INITIAL_IDS);
       },
       lockVault: () => {
         void clearClipboardNow();
@@ -191,12 +258,17 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       driveConnected,
       banks,
+      ids,
       clipboardToast,
       clipboardSecondsLeft,
       addBank,
       updateBank,
       deleteBank,
       togglePinBank,
+      addId,
+      updateId,
+      deleteId,
+      togglePinId,
       clearClipboardNow,
       copySensitiveWithAutoClear,
     ],
