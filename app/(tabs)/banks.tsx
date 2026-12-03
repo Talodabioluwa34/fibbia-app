@@ -18,6 +18,7 @@ import {
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankFolderCard } from '@/components/BankFolderCard';
+import { BankLogoMark } from '@/components/BankLogoMark';
 import { BankDetailSheet, BankFormSheet } from '@/components/BankSheets';
 import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
@@ -28,6 +29,7 @@ import {
   filterAndSortBanks,
   getBankInitials,
   getBankSwatch,
+  matchBankBrand,
 } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
@@ -238,6 +240,7 @@ export default function BanksTabScreen() {
               const swatch = getBankSwatch(bank.tint);
               const badgeBg = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
               const isCopied = copiedLabel === `${bank.bankName} account`;
+              const brandMatch = matchBankBrand(bank.bankName);
 
               return (
                 <Pressable
@@ -253,11 +256,15 @@ export default function BanksTabScreen() {
                     },
                   ]}
                 >
-                  <View style={[styles.monogram, { backgroundColor: badgeBg }]}>
-                    <Text style={[typography.bodyStrong, { color: swatch.accent }]}>
-                      {getBankInitials(bank.bankName)}
-                    </Text>
-                  </View>
+                  {brandMatch ? (
+                    <BankLogoMark brand={brandMatch.id} size={44} borderRadius={radius.md} />
+                  ) : (
+                    <View style={[styles.monogram, { backgroundColor: badgeBg }]}>
+                      <Text style={[typography.bodyStrong, { color: swatch.accent }]}>
+                        {getBankInitials(bank.bankName)}
+                      </Text>
+                    </View>
+                  )}
 
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={styles.cardTitleRow}>

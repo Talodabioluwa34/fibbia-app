@@ -105,6 +105,68 @@ export function getBankSwatch(tint: BankTint): BankSwatch {
   return BANK_SWATCHES.find((s) => s.id === tint) ?? DEFAULT_SWATCH;
 }
 
+export type BankBrandId =
+  | 'gtbank'
+  | 'fcmb'
+  | 'fidelity'
+  | 'firstbank'
+  | 'cowrywise'
+  | 'alat';
+
+export interface BankBrandMatch {
+  id: BankBrandId;
+  recommendedTint: BankTint;
+}
+
+const BANK_BRAND_PATTERNS: {
+  id: BankBrandId;
+  recommendedTint: BankTint;
+  patterns: RegExp[];
+}[] = [
+  {
+    id: 'gtbank',
+    recommendedTint: 'orange',
+    patterns: [/\bgtbank\b/i, /\bgtb\b/i, /\bgt\s*co\b/i, /guaranty\s*trust/i],
+  },
+  {
+    id: 'fcmb',
+    recommendedTint: 'plum',
+    patterns: [/\bfcmb\b/i, /first\s*city\s*monument/i],
+  },
+  {
+    id: 'fidelity',
+    recommendedTint: 'emerald',
+    patterns: [/\bfidelity\b/i],
+  },
+  {
+    id: 'firstbank',
+    recommendedTint: 'cobalt',
+    patterns: [/first\s*bank/i, /\bfbn\b/i, /firstbank/i],
+  },
+  {
+    id: 'cowrywise',
+    recommendedTint: 'cobalt',
+    patterns: [/cowrywise/i, /\bcowry\b/i],
+  },
+  {
+    id: 'alat',
+    recommendedTint: 'orange',
+    patterns: [/\balat\b/i, /\bwema\b/i],
+  },
+];
+
+export function matchBankBrand(bankName: string): BankBrandMatch | null {
+  const normalized = bankName.trim();
+  if (!normalized) return null;
+
+  for (const entry of BANK_BRAND_PATTERNS) {
+    if (entry.patterns.some((re) => re.test(normalized))) {
+      return { id: entry.id, recommendedTint: entry.recommendedTint };
+    }
+  }
+  return null;
+}
+
 export interface BankRecord {
   id: string;
   bankName: string;

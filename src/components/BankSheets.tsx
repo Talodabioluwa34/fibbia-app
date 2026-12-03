@@ -38,6 +38,7 @@ import {
   formatCardNumberDisplay,
   getBankSwatch,
   getCurrencyDisplay,
+  matchBankBrand,
   parseDueDay,
   validateBankDraft,
 } from '@/core/validation/banks';
@@ -597,6 +598,7 @@ function BankFormSheetInner({
   const [label, setLabel] = useState(initialBank?.label ?? '');
   const [currency, setCurrency] = useState<CurrencyCode>(initialBank?.currency ?? 'NGN');
   const [tint, setTint] = useState<BankTint>(initialBank?.tint ?? 'orange');
+  const [tintTouched, setTintTouched] = useState(Boolean(initialBank));
 
   const [transferPin, setTransferPin] = useState(initialBank?.transferPin ?? '');
   const [cardNumber, setCardNumber] = useState(initialBank?.cardNumber ?? '');
@@ -699,7 +701,10 @@ function BankFormSheetInner({
                       key={sw.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${sw.label} color`}
-                      onPress={() => setTint(sw.id)}
+                      onPress={() => {
+                        setTint(sw.id);
+                        setTintTouched(true);
+                      }}
                       style={[
                         styles.swatchDot,
                         {
@@ -754,6 +759,10 @@ function BankFormSheetInner({
                 value={bankName}
                 onChangeText={(txt) => {
                   setBankName(txt);
+                  if (!tintTouched) {
+                    const matched = matchBankBrand(txt);
+                    if (matched) setTint(matched.recommendedTint);
+                  }
                   if (bankNameErr) setBankNameErr(null);
                 }}
                 error={bankNameErr}

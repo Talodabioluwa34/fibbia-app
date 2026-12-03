@@ -6,6 +6,7 @@ import {
   filterAndSortBanks,
   formatCardNumberDisplay,
   getBankInitials,
+  matchBankBrand,
   parseDueDay,
   trailingDigits,
   validateBankDraft,
@@ -108,5 +109,20 @@ describe('Fibbia bank domain helpers', () => {
     expect(febClamp?.nextDateText).toBe('Feb 28');
     expect(parseDueDay('12')).toBe(12);
     expect(parseDueDay('45')).toBeNull();
+  });
+
+  it('auto-detects supported Nigerian bank brands and ignores unrecognized names', () => {
+    expect(matchBankBrand('GTBank')?.id).toBe('gtbank');
+    expect(matchBankBrand('Guaranty Trust Bank')?.id).toBe('gtbank');
+    expect(matchBankBrand('gtb')?.id).toBe('gtbank');
+    expect(matchBankBrand('FCMB')?.id).toBe('fcmb');
+    expect(matchBankBrand('Fidelity Bank')?.id).toBe('fidelity');
+    expect(matchBankBrand('First Bank')?.id).toBe('firstbank');
+    expect(matchBankBrand('FirstBank Nigeria')?.id).toBe('firstbank');
+    expect(matchBankBrand('Cowrywise')?.id).toBe('cowrywise');
+    expect(matchBankBrand('ALAT by Wema')?.id).toBe('alat');
+    expect(matchBankBrand('Wema Bank')?.id).toBe('alat');
+    expect(matchBankBrand('Access Bank')).toBeNull();
+    expect(matchBankBrand('')).toBeNull();
   });
 });

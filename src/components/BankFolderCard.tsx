@@ -1,11 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { BankLogoMark } from '@/components/BankLogoMark';
 import {
   BankRecord,
   BankTint,
   getBankInitials,
   getBankSwatch,
+  matchBankBrand,
   trailingDigits,
 } from '@/core/validation/banks';
 import { getIdBadge, IdRecord } from '@/core/validation/ids';
@@ -27,6 +29,7 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
   const isLight = resolvedMode === 'light';
   const swatch = getBankSwatch(bank.tint);
   const badgeText = bank.badgeText ?? getBankInitials(bank.bankName);
+  const brandMatch = !bank.badgeText ? matchBankBrand(bank.bankName) : null;
 
   const backFill = isLight ? swatch.folderLightBack : swatch.folderDarkBack;
   const frontTop = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
@@ -169,21 +172,30 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
             borderRadius: isHero ? 11 : 13,
             right: isHero ? 11 : 14,
             bottom: isHero ? 12 : 16,
+            overflow: 'hidden',
           },
         ]}
       >
-        <Text
-          style={[
-            isHero ? typography.label : typography.section,
-            {
-              color: swatch.accent,
-              fontFamily: fontFamilies.sansBold,
-              fontSize: badgeText.length >= 3 ? (isHero ? 10 : 12) : undefined,
-            },
-          ]}
-        >
-          {badgeText}
-        </Text>
+        {brandMatch ? (
+          <BankLogoMark
+            brand={brandMatch.id}
+            size={isHero ? 36 : 44}
+            borderRadius={isHero ? 11 : 13}
+          />
+        ) : (
+          <Text
+            style={[
+              isHero ? typography.label : typography.section,
+              {
+                color: swatch.accent,
+                fontFamily: fontFamilies.sansBold,
+                fontSize: badgeText.length >= 3 ? (isHero ? 10 : 12) : undefined,
+              },
+            ]}
+          >
+            {badgeText}
+          </Text>
+        )}
       </View>
     </View>
   );
