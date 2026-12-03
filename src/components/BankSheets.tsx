@@ -9,28 +9,137 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import {
+  Bank,
+  Bell,
+  CalendarBlank,
   Check,
+  Coins,
   Copy,
+  CreditCard,
   Eye,
   EyeSlash,
+  IdentificationCard,
+  Key,
+  LockSimple,
   PencilSimple,
   PushPin,
+  Shield,
   Trash,
+  User,
   X,
 } from 'phosphor-react-native';
-import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
+import { BankFolderArtwork } from '@/components/BankFolderCard';
+import { VaultButton, VaultInput } from '@/components/ui';
 import {
   BANK_SWATCHES,
   BankDraft,
   BankRecord,
   BankTint,
-  getBankInitials,
+  calculateCardExpiryStatus,
+  calculateNextDueDate,
+  CURRENCY_OPTIONS,
+  CurrencyCode,
+  formatCardNumberDisplay,
   getBankSwatch,
+  getCurrencyDisplay,
+  parseDueDay,
   validateBankDraft,
 } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
+
+interface DetailSpecRowProps {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  mono?: boolean;
+  secret?: boolean;
+  revealed?: boolean;
+  copied?: boolean;
+  valueColor?: string;
+  onToggleReveal?: () => void;
+  onCopy?: () => void;
+  showDivider?: boolean;
+}
+
+function DetailSpecRow({
+  icon,
+  label,
+  value,
+  mono = false,
+  secret = false,
+  revealed = false,
+  copied = false,
+  valueColor,
+  onToggleReveal,
+  onCopy,
+  showDivider = true,
+}: DetailSpecRowProps) {
+  const { colors } = useTheme();
+  const displayValue = secret && !revealed ? '••••••' : value;
+
+  return (
+    <View
+      style={[
+        styles.specRowWrap,
+        showDivider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border.default },
+      ]}
+    >
+      <View style={styles.specLeft}>
+        {icon}
+        <Text style={[typography.label, { color: colors.text.secondary }]}>{label}</Text>
+      </View>
+
+      <View style={styles.specRight}>
+        <Pressable
+          accessibilityRole={onCopy ? 'button' : undefined}
+          disabled={!onCopy}
+          onPress={onCopy}
+          hitSlop={6}
+          style={styles.specValueHit}
+        >
+          <Text
+            numberOfLines={1}
+            style={[
+              mono ? typography.monoSecret : typography.bodyStrong,
+              {
+                color: copied ? colors.status.successInk : valueColor ?? colors.text.primary,
+                textAlign: 'right',
+              },
+            ]}
+          >
+            {displayValue}
+          </Text>
+          {onCopy ? (
+            copied ? (
+              <Check size={14} weight="bold" color={colors.status.successInk} />
+            ) : (
+              <Copy size={14} weight="regular" color={colors.text.tertiary} />
+            )
+          ) : null}
+        </Pressable>
+
+        {onToggleReveal ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? `Hide ${label}` : `Reveal ${label}`}
+            hitSlop={8}
+            onPress={onToggleReveal}
+            style={[styles.eyeBtn, { backgroundColor: colors.bg.subtle }]}
+          >
+            {revealed ? (
+              <EyeSlash size={15} weight="regular" color={colors.icon.default} />
+            ) : (
+              <Eye size={15} weight="regular" color={colors.icon.default} />
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
 
 interface BankDetailSheetProps {
   bank: BankRecord | null;
@@ -75,24 +184,25 @@ function BankDetailSheetInner({
   onTogglePin,
   onCopy,
 }: Omit<BankDetailSheetProps, 'bank'> & { bank: BankRecord }) {
-  const { colors, resolvedMode } = useTheme();
-  const isLight = resolvedMode === 'light';
-
+  const { colors } = useTheme();
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const swatch = getBankSwatch(bank.tint);
-  const badgeBg = isLight ? swatch.badgeLightBg : swatch.badgeDarkBg;
+  const expiryStatus = calculateCardExpiryStatus(bank.cardExpiry);
+  const dueStatus = calculateNextDueDate(bank.dueDay);
 
   const toggleReveal = (key: string) => {
     setRevealedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const privateFields = [
-    { key: 'pin', label: 'PIN', value: bank.pin },
-    { key: 'cvv', label: 'CVV', value: bank.cvv },
-    { key: 'bvn', label: 'BVN', value: bank.bvn },
-  ].filter((item) => item.value.trim().length > 0);
+  const triggerCopy = (value: string, label: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    onCopy(value, label);
+  };
+
+  const cardDigits = bank.cardNumber.replace(/\D/g, '');
+  const cardRevealed = Boolean(revealedKeys.cardNumber);
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -101,11 +211,7 @@ function BankDetailSheetInner({
           onPress={(e) => e.stopPropagation()}
           style={[styles.detailSheet, { backgroundColor: colors.bg.surfaceElevated }]}
         >
-          <View style={styles.grabberWrap}>
-            <View style={[styles.grabber, { backgroundColor: colors.border.strong }]} />
-          </View>
-
-          <View style={styles.detailTopRow}>
+          <View style={styles.detailTopControls}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={bank.pinned ? 'Unpin bank' : 'Pin bank'}
@@ -113,11 +219,15 @@ function BankDetailSheetInner({
               style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
             >
               <PushPin
-                size={18}
+                size={17}
                 weight={bank.pinned ? 'fill' : 'regular'}
                 color={bank.pinned ? swatch.accent : colors.icon.default}
               />
             </Pressable>
+
+            <View style={styles.peekingFolderAnchor} pointerEvents="none">
+              <BankFolderArtwork bank={bank} variant="hero" />
+            </View>
 
             <Pressable
               accessibilityRole="button"
@@ -125,17 +235,11 @@ function BankDetailSheetInner({
               onPress={onClose}
               style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
             >
-              <X size={18} weight="bold" color={colors.icon.default} />
+              <X size={17} weight="bold" color={colors.icon.default} />
             </Pressable>
           </View>
 
-          <View style={styles.detailHero}>
-            <View style={[styles.heroBadge, { backgroundColor: badgeBg }]}>
-              <Text style={[typography.title, { color: swatch.accent }]}>
-                {getBankInitials(bank.bankName)}
-              </Text>
-            </View>
-
+          <View style={styles.detailHeaderBlock}>
             <View style={styles.titleRow}>
               <Text style={[typography.title, { color: colors.text.primary }]}>
                 {bank.bankName}
@@ -147,7 +251,7 @@ function BankDetailSheetInner({
                 onPress={() => onEdit(bank)}
                 style={styles.inlineEditBtn}
               >
-                <PencilSimple size={16} weight="regular" color={colors.icon.default} />
+                <PencilSimple size={17} weight="regular" color={colors.icon.default} />
               </Pressable>
             </View>
 
@@ -163,98 +267,128 @@ function BankDetailSheetInner({
             contentContainerStyle={styles.detailRows}
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.kvRow}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                  Account number
-                </Text>
-                <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
-                  {bank.accountNumber}
-                </Text>
-              </View>
-              <ActionPill
-                label="Copy"
-                copied={copiedFieldLabel === `${bank.bankName} account`}
-                onPress={() => onCopy(bank.accountNumber, `${bank.bankName} account`)}
-              />
-            </View>
+            <DetailSpecRow
+              icon={<Bank size={17} weight="regular" color={colors.icon.default} />}
+              label="Account number"
+              value={bank.accountNumber}
+              mono
+              copied={copiedFieldLabel === `${bank.bankName} account`}
+              onCopy={() => triggerCopy(bank.accountNumber, `${bank.bankName} account`)}
+            />
 
             {bank.accountHolder.trim() ? (
-              <View style={styles.kvRow}>
-                <Text style={[typography.label, { color: colors.text.tertiary }]}>Account name</Text>
-                <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                  {bank.accountHolder}
-                </Text>
-              </View>
+              <DetailSpecRow
+                icon={<User size={17} weight="regular" color={colors.icon.default} />}
+                label="Account name"
+                value={bank.accountHolder}
+                copied={copiedFieldLabel === `${bank.bankName} name`}
+                onCopy={() => triggerCopy(bank.accountHolder, `${bank.bankName} name`)}
+              />
             ) : null}
 
-            {bank.cardLast4.trim() ? (
-              <View style={styles.kvRow}>
-                <Text style={[typography.label, { color: colors.text.tertiary }]}>Card ending</Text>
-                <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
-                  •••• {bank.cardLast4.trim()}
-                </Text>
-              </View>
+            <DetailSpecRow
+              icon={<Coins size={17} weight="regular" color={colors.icon.default} />}
+              label="Currency"
+              value={getCurrencyDisplay(bank.currency)}
+            />
+
+            {bank.transferPin.trim() ? (
+              <DetailSpecRow
+                icon={<Key size={17} weight="regular" color={colors.icon.default} />}
+                label="Transfer PIN"
+                value={bank.transferPin}
+                mono
+                secret
+                revealed={Boolean(revealedKeys.transferPin)}
+                copied={copiedFieldLabel === `${bank.bankName} transfer PIN`}
+                onToggleReveal={() => toggleReveal('transferPin')}
+                onCopy={() => triggerCopy(bank.transferPin, `${bank.bankName} transfer PIN`)}
+              />
             ) : null}
 
-            {privateFields.length > 0 ? (
-              <View style={{ gap: spacing[3], paddingTop: spacing[3] }}>
-                <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                  Private details
-                </Text>
-                {privateFields.map((item) => {
-                  const revealed = Boolean(revealedKeys[item.key]);
-                  const toastLabel = `${bank.bankName} ${item.label}`;
-                  const isCopied = copiedFieldLabel === toastLabel;
-                  return (
-                    <View key={item.key} style={styles.kvRow}>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                          {item.label}
-                        </Text>
-                        <Text style={[typography.monoSecret, { color: colors.text.primary }]}>
-                          {revealed ? item.value : '••••••'}
-                        </Text>
-                      </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={revealed ? `Hide ${item.label}` : `Reveal ${item.label}`}
-                          onPress={() => toggleReveal(item.key)}
-                          style={[styles.miniBtn, { backgroundColor: colors.bg.subtle }]}
-                        >
-                          {revealed ? (
-                            <EyeSlash size={16} weight="regular" color={colors.icon.default} />
-                          ) : (
-                            <Eye size={16} weight="regular" color={colors.icon.default} />
-                          )}
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Copy ${item.label}`}
-                          onPress={() => onCopy(item.value, toastLabel)}
-                          style={[
-                            styles.miniBtn,
-                            {
-                              backgroundColor: isCopied ? colors.status.successBg : colors.bg.subtle,
-                            },
-                          ]}
-                        >
-                          {isCopied ? (
-                            <Check size={16} weight="bold" color={colors.status.successInk} />
-                          ) : (
-                            <Copy size={16} weight="regular" color={colors.icon.default} />
-                          )}
-                        </Pressable>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
+            {cardDigits ? (
+              <DetailSpecRow
+                icon={<CreditCard size={17} weight="regular" color={colors.icon.default} />}
+                label="Card number"
+                value={formatCardNumberDisplay(cardDigits, cardRevealed)}
+                mono
+                revealed={cardRevealed}
+                copied={copiedFieldLabel === `${bank.bankName} card`}
+                onToggleReveal={() => toggleReveal('cardNumber')}
+                onCopy={() => triggerCopy(cardDigits, `${bank.bankName} card`)}
+              />
+            ) : null}
+
+            {bank.cardExpiry.trim() ? (
+              <DetailSpecRow
+                icon={<CalendarBlank size={17} weight="regular" color={colors.icon.default} />}
+                label="Card expiry"
+                value={
+                  expiryStatus
+                    ? `${bank.cardExpiry.trim()} · ${expiryStatus.statusText}`
+                    : bank.cardExpiry.trim()
+                }
+                valueColor={expiryStatus?.urgent ? colors.status.warningInk : undefined}
+                copied={copiedFieldLabel === `${bank.bankName} expiry`}
+                onCopy={() => triggerCopy(bank.cardExpiry.trim(), `${bank.bankName} expiry`)}
+              />
+            ) : null}
+
+            {bank.cvv.trim() ? (
+              <DetailSpecRow
+                icon={<Shield size={17} weight="regular" color={colors.icon.default} />}
+                label="CVV"
+                value={bank.cvv}
+                mono
+                secret
+                revealed={Boolean(revealedKeys.cvv)}
+                copied={copiedFieldLabel === `${bank.bankName} CVV`}
+                onToggleReveal={() => toggleReveal('cvv')}
+                onCopy={() => triggerCopy(bank.cvv, `${bank.bankName} CVV`)}
+              />
+            ) : null}
+
+            {bank.cardPin.trim() ? (
+              <DetailSpecRow
+                icon={<LockSimple size={17} weight="regular" color={colors.icon.default} />}
+                label="Card PIN"
+                value={bank.cardPin}
+                mono
+                secret
+                revealed={Boolean(revealedKeys.cardPin)}
+                copied={copiedFieldLabel === `${bank.bankName} card PIN`}
+                onToggleReveal={() => toggleReveal('cardPin')}
+                onCopy={() => triggerCopy(bank.cardPin, `${bank.bankName} card PIN`)}
+              />
+            ) : null}
+
+            {dueStatus ? (
+              <DetailSpecRow
+                icon={<Bell size={17} weight="regular" color={colors.icon.default} />}
+                label="Monthly due"
+                value={`${dueStatus.nextDateText} · ${dueStatus.countdownText}`}
+                valueColor={dueStatus.soon ? colors.status.warningInk : undefined}
+                showDivider={Boolean(bank.bvn.trim() || bank.notes.trim())}
+              />
+            ) : null}
+
+            {bank.bvn.trim() ? (
+              <DetailSpecRow
+                icon={<IdentificationCard size={17} weight="regular" color={colors.icon.default} />}
+                label="BVN / ID"
+                value={bank.bvn}
+                mono
+                secret
+                revealed={Boolean(revealedKeys.bvn)}
+                copied={copiedFieldLabel === `${bank.bankName} BVN`}
+                onToggleReveal={() => toggleReveal('bvn')}
+                onCopy={() => triggerCopy(bank.bvn, `${bank.bankName} BVN`)}
+                showDivider={Boolean(bank.notes.trim())}
+              />
             ) : null}
 
             {bank.notes.trim() ? (
-              <View style={{ gap: spacing[1], paddingTop: spacing[2] }}>
+              <View style={{ gap: spacing[1], paddingTop: spacing[3] }}>
                 <Text style={[typography.caption, { color: colors.text.tertiary }]}>Notes</Text>
                 <Text style={[typography.body, { color: colors.text.secondary }]}>
                   {bank.notes}
@@ -279,7 +413,7 @@ function BankDetailSheetInner({
                   },
                 ]}
               >
-                <Trash size={16} weight="regular" color={colors.text.danger} />
+                <Trash size={15} weight="regular" color={colors.text.danger} />
                 <Text style={[typography.label, { color: colors.text.danger }]}>
                   {confirmDelete ? 'Tap again to delete' : 'Delete bank'}
                 </Text>
@@ -326,26 +460,41 @@ function BankFormSheetInner({
 
   const [bankName, setBankName] = useState(initialBank?.bankName ?? '');
   const [accountNumber, setAccountNumber] = useState(initialBank?.accountNumber ?? '');
-  const [label, setLabel] = useState(initialBank?.label ?? '');
   const [accountHolder, setAccountHolder] = useState(initialBank?.accountHolder ?? '');
-  const [pin, setPin] = useState(initialBank?.pin ?? '');
-  const [cardLast4, setCardLast4] = useState(initialBank?.cardLast4 ?? '');
+  const [label, setLabel] = useState(initialBank?.label ?? '');
+  const [currency, setCurrency] = useState<CurrencyCode>(initialBank?.currency ?? 'NGN');
+  const [tint, setTint] = useState<BankTint>(initialBank?.tint ?? 'orange');
+
+  const [transferPin, setTransferPin] = useState(initialBank?.transferPin ?? '');
+  const [cardNumber, setCardNumber] = useState(initialBank?.cardNumber ?? '');
+  const [cardExpiry, setCardExpiry] = useState(initialBank?.cardExpiry ?? '');
   const [cvv, setCvv] = useState(initialBank?.cvv ?? '');
+  const [cardPin, setCardPin] = useState(initialBank?.cardPin ?? '');
+
+  const [dueDayInput, setDueDayInput] = useState(
+    initialBank?.dueDay ? String(initialBank.dueDay) : '',
+  );
   const [bvn, setBvn] = useState(initialBank?.bvn ?? '');
   const [notes, setNotes] = useState(initialBank?.notes ?? '');
-  const [tint, setTint] = useState<BankTint>(initialBank?.tint ?? 'orange');
-  const [showExtras, setShowExtras] = useState(
+
+  const [showCardAndPins, setShowCardAndPins] = useState(
     Boolean(
-      initialBank?.pin ||
-        initialBank?.cardLast4 ||
+      initialBank?.transferPin ||
+        initialBank?.cardNumber ||
+        initialBank?.cardExpiry ||
         initialBank?.cvv ||
-        initialBank?.bvn ||
-        initialBank?.notes,
+        initialBank?.cardPin,
     ),
+  );
+  const [showScheduleAndNotes, setShowScheduleAndNotes] = useState(
+    Boolean(initialBank?.dueDay || initialBank?.bvn || initialBank?.notes),
   );
 
   const [bankNameErr, setBankNameErr] = useState<string | null>(null);
   const [accountErr, setAccountErr] = useState<string | null>(null);
+
+  const parsedDueDay = parseDueDay(dueDayInput);
+  const duePreview = calculateNextDueDate(parsedDueDay);
 
   const handleSubmit = () => {
     const check = validateBankDraft({ bankName, accountNumber });
@@ -357,11 +506,15 @@ function BankFormSheetInner({
       {
         bankName: bankName.trim(),
         accountNumber: accountNumber.trim(),
-        label: label.trim(),
         accountHolder: accountHolder.trim(),
-        pin: pin.trim(),
-        cardLast4: cardLast4.trim(),
+        label: label.trim(),
+        currency,
+        transferPin: transferPin.trim(),
+        cardNumber: cardNumber.trim(),
+        cardExpiry: cardExpiry.trim(),
         cvv: cvv.trim(),
+        cardPin: cardPin.trim(),
+        dueDay: parsedDueDay,
         bvn: bvn.trim(),
         notes: notes.trim(),
         tint,
@@ -412,7 +565,7 @@ function BankFormSheetInner({
                       style={[
                         styles.swatchDot,
                         {
-                          backgroundColor: isLight ? sw.badgeLightBg : sw.badgeDarkBg,
+                          backgroundColor: isLight ? sw.folderLightFront : sw.folderDarkFront,
                           borderColor: selected ? sw.accent : 'transparent',
                         },
                       ]}
@@ -423,6 +576,39 @@ function BankFormSheetInner({
                     </Pressable>
                   );
                 })}
+              </View>
+
+              <View style={{ gap: spacing[2] }}>
+                <Text style={[typography.label, { color: colors.text.secondary }]}>Currency</Text>
+                <View style={styles.currencyRow}>
+                  {CURRENCY_OPTIONS.map((opt) => {
+                    const active = currency === opt.code;
+                    return (
+                      <Pressable
+                        key={opt.code}
+                        accessibilityRole="button"
+                        onPress={() => setCurrency(opt.code)}
+                        style={[
+                          styles.currencyPill,
+                          {
+                            backgroundColor: active ? colors.bg.brand : colors.bg.surface,
+                            borderColor: active ? colors.border.brandEdge : colors.border.default,
+                            borderWidth: isLight ? 1 : 0,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.label,
+                            { color: active ? colors.text.onBrand : colors.text.primary },
+                          ]}
+                        >
+                          {opt.code} {opt.symbol}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
 
               <VaultInput
@@ -449,49 +635,57 @@ function BankFormSheetInner({
               />
 
               <VaultInput
-                label="Label (optional)"
-                placeholder="Daily spend, Salary, Business"
-                value={label}
-                onChangeText={setLabel}
-              />
-
-              <VaultInput
-                label="Account name (optional)"
+                label="Account name"
                 placeholder="Holder name"
                 value={accountHolder}
                 onChangeText={setAccountHolder}
               />
 
+              <VaultInput
+                label="Label (optional)"
+                placeholder="Daily spend, Salary, USD account"
+                value={label}
+                onChangeText={setLabel}
+              />
+
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setShowExtras((prev) => !prev)}
+                onPress={() => setShowCardAndPins((prev) => !prev)}
                 style={styles.extrasToggle}
               >
                 <Text style={[typography.label, { color: colors.text.brand }]}>
-                  {showExtras ? 'Hide private details' : '+ Add PIN, card, or BVN'}
+                  {showCardAndPins ? 'Hide PIN & card details' : '+ Add PINs, card & CVV'}
                 </Text>
               </Pressable>
 
-              {showExtras ? (
+              {showCardAndPins ? (
                 <View style={{ gap: spacing[4] }}>
                   <VaultInput
-                    label="Card PIN (optional)"
+                    label="Account / Transfer PIN"
                     secret
                     keyboardType="number-pad"
                     placeholder="4 digits"
-                    value={pin}
-                    onChangeText={setPin}
+                    value={transferPin}
+                    onChangeText={setTransferPin}
                   />
                   <VaultInput
-                    label="Card last 4 digits (optional)"
+                    label="Card number"
+                    secret
                     keyboardType="number-pad"
-                    maxLength={4}
-                    placeholder="9132"
-                    value={cardLast4}
-                    onChangeText={setCardLast4}
+                    placeholder="16-digit card number"
+                    value={cardNumber}
+                    onChangeText={setCardNumber}
                   />
                   <VaultInput
-                    label="CVV (optional)"
+                    label="Card expiry (MM/YY)"
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                    placeholder="09/28"
+                    value={cardExpiry}
+                    onChangeText={setCardExpiry}
+                  />
+                  <VaultInput
+                    label="CVV"
                     secret
                     keyboardType="number-pad"
                     maxLength={4}
@@ -500,7 +694,46 @@ function BankFormSheetInner({
                     onChangeText={setCvv}
                   />
                   <VaultInput
-                    label="BVN / Tax ID (optional)"
+                    label="Card PIN"
+                    secret
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    placeholder="ATM / POS PIN"
+                    value={cardPin}
+                    onChangeText={setCardPin}
+                  />
+                </View>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowScheduleAndNotes((prev) => !prev)}
+                style={styles.extrasToggle}
+              >
+                <Text style={[typography.label, { color: colors.text.brand }]}>
+                  {showScheduleAndNotes ? 'Hide due date & notes' : '+ Add monthly due date, BVN, or notes'}
+                </Text>
+              </Pressable>
+
+              {showScheduleAndNotes ? (
+                <View style={{ gap: spacing[4] }}>
+                  <View style={{ gap: spacing[1] }}>
+                    <VaultInput
+                      label="Monthly due day (1–31)"
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      placeholder="e.g. 12"
+                      value={dueDayInput}
+                      onChangeText={setDueDayInput}
+                    />
+                    {duePreview ? (
+                      <Text style={[typography.caption, { color: colors.text.brand }]}>
+                        Auto-calculated next due: {duePreview.nextDateText} · {duePreview.countdownText}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <VaultInput
+                    label="BVN / ID (optional)"
                     secret
                     keyboardType="number-pad"
                     placeholder="Optional ID"
@@ -509,7 +742,7 @@ function BankFormSheetInner({
                   />
                   <VaultInput
                     label="Notes (optional)"
-                    placeholder="Branch, Swift, or limits"
+                    placeholder="Swift code, branch, or reminders"
                     value={notes}
                     onChangeText={setNotes}
                   />
@@ -547,13 +780,21 @@ const styles = StyleSheet.create({
   detailSheet: {
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    maxHeight: '84%',
+    maxHeight: '86%',
+    overflow: 'visible',
   },
-  detailTopRow: {
+  detailTopControls: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[2],
+    paddingTop: spacing[4],
+    minHeight: 72,
+    overflow: 'visible',
+  },
+  peekingFolderAnchor: {
+    marginTop: -62,
+    alignItems: 'center',
   },
   iconCircle: {
     width: 36,
@@ -562,19 +803,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  detailHero: {
+  detailHeaderBlock: {
     alignItems: 'center',
-    gap: spacing[1],
+    gap: 2,
     paddingHorizontal: spacing[4],
-    paddingBottom: spacing[4],
-  },
-  heroBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing[2],
+    paddingTop: spacing[1],
+    paddingBottom: spacing[3],
   },
   titleRow: {
     flexDirection: 'row',
@@ -590,23 +824,42 @@ const styles = StyleSheet.create({
   detailRows: {
     paddingHorizontal: spacing[5],
     paddingBottom: spacing[6],
-    gap: spacing[4],
   },
-  kvRow: {
+  specRowWrap: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing[3],
+    paddingVertical: spacing[2],
   },
-  miniBtn: {
-    width: 38,
-    height: 38,
+  specLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  specRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    flexShrink: 1,
+  },
+  specValueHit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    paddingVertical: 4,
+  },
+  eyeBtn: {
+    width: 32,
+    height: 32,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   detailFooter: {
-    paddingTop: spacing[3],
+    paddingTop: spacing[5],
     alignItems: 'center',
   },
   deleteBtn: {
@@ -658,6 +911,17 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  currencyRow: {
+    flexDirection: 'row',
+    gap: spacing[2],
+  },
+  currencyPill: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

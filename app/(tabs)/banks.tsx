@@ -18,6 +18,7 @@ import {
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BankFolderCard } from '@/components/BankFolderCard';
 import { BankDetailSheet, BankFormSheet } from '@/components/BankSheets';
 import { ActionPill, TopHeader, VaultButton } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
@@ -27,7 +28,6 @@ import {
   filterAndSortBanks,
   getBankInitials,
   getBankSwatch,
-  maskTrailingDigits,
 } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
@@ -46,7 +46,7 @@ export default function BanksTabScreen() {
     lockVault,
   } = useVaultPreview();
 
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pinned'>('all');
@@ -121,15 +121,15 @@ export default function BanksTabScreen() {
 
             {banks.length > 0 ? (
               <Pressable
-                onPress={() => setViewMode((prev) => (prev === 'list' ? 'grid' : 'list'))}
+                onPress={() => setViewMode((prev) => (prev === 'grid' ? 'list' : 'grid'))}
                 accessibilityRole="button"
-                accessibilityLabel={viewMode === 'list' ? 'Switch to grid view' : 'Switch to list view'}
+                accessibilityLabel={viewMode === 'grid' ? 'Switch to list view' : 'Switch to folder grid'}
                 style={styles.hit48}
               >
-                {viewMode === 'list' ? (
-                  <SquaresFour size={21} weight="regular" color={colors.icon.default} />
-                ) : (
+                {viewMode === 'grid' ? (
                   <Rows size={21} weight="regular" color={colors.icon.default} />
+                ) : (
+                  <SquaresFour size={21} weight="regular" color={colors.icon.default} />
                 )}
               </Pressable>
             ) : null}
@@ -163,7 +163,7 @@ export default function BanksTabScreen() {
               autoFocus
               value={query}
               onChangeText={setQuery}
-              placeholder="Search bank or number"
+              placeholder="Search bank, currency, or number"
               placeholderTextColor={colors.text.tertiary}
               style={[typography.body, { flex: 1, color: colors.text.primary }]}
             />
@@ -219,7 +219,7 @@ export default function BanksTabScreen() {
             </Text>
             <Text style={[typography.body, { color: colors.text.secondary, textAlign: 'center' }]}>
               {banks.length === 0
-                ? 'Tap + to save an account number, card, or PIN for fast copying.'
+                ? 'Tap + to save an account, card, PIN, or due date.'
                 : 'Try another bank name or clear your search.'}
             </Text>
             {banks.length === 0 ? (
@@ -228,11 +228,22 @@ export default function BanksTabScreen() {
               </View>
             ) : null}
           </View>
-        ) : viewMode === 'list' ? (
+        ) : viewMode === 'grid' ? (
+          <View style={styles.grid}>
+            {visibleBanks.map((bank) => (
+              <BankFolderCard
+                key={bank.id}
+                bank={bank}
+                onPress={() => setSelectedBankId(bank.id)}
+                onLongPress={() => handleCopyAccount(bank)}
+              />
+            ))}
+          </View>
+        ) : (
           <View style={{ gap: spacing[3] }}>
             {visibleBanks.map((bank) => {
               const swatch = getBankSwatch(bank.tint);
-              const badgeBg = isLight ? swatch.badgeLightBg : swatch.badgeDarkBg;
+              const badgeBg = isLight ? swatch.folderLightFront : swatch.folderDarkFront;
               const isCopied = copiedLabel === `${bank.bankName} account`;
 
               return (
@@ -264,7 +275,11 @@ export default function BanksTabScreen() {
                       {bank.pinned ? (
                         <PushPin size={13} weight="fill" color={swatch.accent} />
                       ) : null}
-                      {bank.label ? (
+                      {bank.currency !== 'NGN' ? (
+                        <Text style={[typography.caption, { color: swatch.accent }]}>
+                          · {bank.currency}
+                        </Text>
+                      ) : bank.label ? (
                         <Text numberOfLines={1} style={[typography.label, { color: colors.text.tertiary, flexShrink: 1 }]}>
                           · {bank.label}
                         </Text>
@@ -280,67 +295,6 @@ export default function BanksTabScreen() {
                     copied={isCopied}
                     onPress={() => handleCopyAccount(bank)}
                   />
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : (
-          <View style={styles.grid}>
-            {visibleBanks.map((bank) => {
-              const swatch = getBankSwatch(bank.tint);
-              const badgeBg = isLight ? swatch.badgeLightBg : swatch.badgeDarkBg;
-              const cardBg = isLight ? swatch.cardLightBg : swatch.cardDarkBg;
-              const isCopied = copiedLabel === `${bank.bankName} account`;
-
-              return (
-                <Pressable
-                  key={bank.id}
-                  accessibilityRole="button"
-                  onPress={() => setSelectedBankId(bank.id)}
-                  style={({ pressed }) => [
-                    styles.gridCard,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor: colors.border.default,
-                      borderWidth: isLight ? 1 : 0,
-                      transform: [{ scale: pressed ? 0.98 : 1 }],
-                    },
-                  ]}
-                >
-                  <View style={styles.gridTop}>
-                    <View style={[styles.gridBadge, { backgroundColor: badgeBg }]}>
-                      <Text style={[typography.label, { color: swatch.accent }]}>
-                        {getBankInitials(bank.bankName)}
-                      </Text>
-                    </View>
-                    {bank.pinned ? (
-                      <PushPin size={14} weight="fill" color={swatch.accent} />
-                    ) : null}
-                  </View>
-
-                  <View style={{ gap: 2 }}>
-                    <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                      {bank.bankName}
-                    </Text>
-                    {bank.label ? (
-                      <Text numberOfLines={1} style={[typography.caption, { color: colors.text.secondary }]}>
-                        {bank.label}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <View style={styles.gridBottom}>
-                    <Text style={[typography.monoSecret, { color: colors.text.secondary, fontSize: 13 }]}>
-                      {maskTrailingDigits(bank.accountNumber)}
-                    </Text>
-                    <View style={{ alignSelf: 'flex-start' }}>
-                      <ActionPill
-                        label="Copy"
-                        copied={isCopied}
-                        onPress={() => handleCopyAccount(bank)}
-                      />
-                    </View>
-                  </View>
                 </Pressable>
               );
             })}
@@ -434,7 +388,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[2],
+    paddingTop: spacing[3],
     paddingBottom: 96,
     flexGrow: 1,
   },
@@ -444,6 +398,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing[6],
     gap: spacing[2],
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing[5],
   },
   listCard: {
     borderRadius: radius.lg,
@@ -463,36 +423,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[1],
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: spacing[3],
-  },
-  gridCard: {
-    width: '48%',
-    borderRadius: radius.lg,
-    padding: spacing[4],
-    gap: spacing[3],
-    justifyContent: 'space-between',
-    minHeight: 158,
-  },
-  gridTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  gridBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gridBottom: {
-    gap: spacing[2],
-    paddingTop: spacing[1],
   },
   fab: {
     position: 'absolute',

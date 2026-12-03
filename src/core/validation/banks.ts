@@ -1,4 +1,22 @@
 export type BankTint = 'orange' | 'cobalt' | 'emerald' | 'slate' | 'plum' | 'sand';
+export type CurrencyCode = 'NGN' | 'USD' | 'GBP' | 'EUR';
+
+export interface CurrencyOption {
+  code: CurrencyCode;
+  symbol: string;
+  display: string;
+}
+
+export const CURRENCY_OPTIONS: CurrencyOption[] = [
+  { code: 'NGN', symbol: '₦', display: 'NGN (₦)' },
+  { code: 'USD', symbol: '$', display: 'USD ($)' },
+  { code: 'GBP', symbol: '£', display: 'GBP (£)' },
+  { code: 'EUR', symbol: '€', display: 'EUR (€)' },
+];
+
+export function getCurrencyDisplay(code: CurrencyCode): string {
+  return CURRENCY_OPTIONS.find((c) => c.code === code)?.display ?? 'NGN (₦)';
+}
 
 export interface BankSwatch {
   id: BankTint;
@@ -6,18 +24,22 @@ export interface BankSwatch {
   accent: string;
   badgeLightBg: string;
   badgeDarkBg: string;
-  cardLightBg: string;
-  cardDarkBg: string;
+  folderLightBack: string;
+  folderLightFront: string;
+  folderDarkBack: string;
+  folderDarkFront: string;
 }
 
 const DEFAULT_SWATCH: BankSwatch = {
   id: 'orange',
   label: 'Terracotta',
   accent: '#E86E1F',
-  badgeLightBg: '#FFF1E6',
-  badgeDarkBg: '#2F190B',
-  cardLightBg: '#FFF8F2',
-  cardDarkBg: '#19130F',
+  badgeLightBg: '#FFFFFF',
+  badgeDarkBg: '#2F1A0D',
+  folderLightBack: '#F5DFC9',
+  folderLightFront: '#FCECE0',
+  folderDarkBack: '#26170E',
+  folderDarkFront: '#321D11',
 };
 
 export const BANK_SWATCHES: BankSwatch[] = [
@@ -26,46 +48,56 @@ export const BANK_SWATCHES: BankSwatch[] = [
     id: 'cobalt',
     label: 'Cobalt',
     accent: '#2B6CB0',
-    badgeLightBg: '#EAF2FC',
-    badgeDarkBg: '#122033',
-    cardLightBg: '#F4F8FE',
-    cardDarkBg: '#11161F',
+    badgeLightBg: '#FFFFFF',
+    badgeDarkBg: '#162742',
+    folderLightBack: '#CBE0F7',
+    folderLightFront: '#DFEBFD',
+    folderDarkBack: '#131D2D',
+    folderDarkFront: '#19263B',
   },
   {
     id: 'emerald',
     label: 'Emerald',
     accent: '#15804D',
-    badgeLightBg: '#E9F7EF',
-    badgeDarkBg: '#10291D',
-    cardLightBg: '#F3FBF6',
-    cardDarkBg: '#101A15',
+    badgeLightBg: '#FFFFFF',
+    badgeDarkBg: '#133122',
+    folderLightBack: '#CAEBD7',
+    folderLightFront: '#DEF4E7',
+    folderDarkBack: '#12221A',
+    folderDarkFront: '#172D22',
   },
   {
     id: 'slate',
     label: 'Slate',
     accent: '#5A6270',
-    badgeLightBg: '#EEF0F4',
-    badgeDarkBg: '#1E2025',
-    cardLightBg: '#F6F7F9',
-    cardDarkBg: '#15161A',
+    badgeLightBg: '#FFFFFF',
+    badgeDarkBg: '#25272E',
+    folderLightBack: '#E2E4E9',
+    folderLightFront: '#EFF0F3',
+    folderDarkBack: '#191B20',
+    folderDarkFront: '#22242B',
   },
   {
     id: 'plum',
     label: 'Plum',
     accent: '#7C4DFF',
-    badgeLightBg: '#F2ECFF',
-    badgeDarkBg: '#211836',
-    cardLightBg: '#F8F4FF',
-    cardDarkBg: '#171320',
+    badgeLightBg: '#FFFFFF',
+    badgeDarkBg: '#2A1F46',
+    folderLightBack: '#E0D6FB',
+    folderLightFront: '#ECE6FD',
+    folderDarkBack: '#1D162E',
+    folderDarkFront: '#261D3D',
   },
   {
     id: 'sand',
     label: 'Sand',
     accent: '#A17420',
-    badgeLightBg: '#FAF3E1',
-    badgeDarkBg: '#29200F',
-    cardLightBg: '#FCF9F0',
-    cardDarkBg: '#18150F',
+    badgeLightBg: '#FFFFFF',
+    badgeDarkBg: '#322612',
+    folderLightBack: '#EFE0BC',
+    folderLightFront: '#F7ECD4',
+    folderDarkBack: '#211A0F',
+    folderDarkFront: '#2C2314',
   },
 ];
 
@@ -77,11 +109,15 @@ export interface BankRecord {
   id: string;
   bankName: string;
   label: string;
+  currency: CurrencyCode;
   accountNumber: string;
   accountHolder: string;
-  pin: string;
-  cardLast4: string;
+  transferPin: string;
+  cardNumber: string;
+  cardExpiry: string;
   cvv: string;
+  cardPin: string;
+  dueDay: number | null;
   bvn: string;
   notes: string;
   tint: BankTint;
@@ -103,10 +139,19 @@ export function getBankInitials(bankName: string): string {
   return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
 }
 
-export function maskTrailingDigits(value: string): string {
-  const clean = value.trim();
+export function trailingDigits(value: string): string {
+  const clean = value.replace(/\s+/g, '');
   if (clean.length <= 4) return clean;
-  return `•••• ${clean.slice(-4)}`;
+  return clean.slice(-4);
+}
+
+export function formatCardNumberDisplay(cardNumber: string, revealed: boolean): string {
+  const digits = cardNumber.replace(/\D/g, '');
+  if (!digits) return '';
+  if (!revealed) {
+    return `•••• •••• •••• ${digits.slice(-4)}`;
+  }
+  return digits.replace(/(.{4})/g, '$1 ').trim();
 }
 
 export function validateBankDraft(draft: {
@@ -139,11 +184,93 @@ export function filterAndSortBanks(
         b.bankName.toLowerCase().includes(q) ||
         b.label.toLowerCase().includes(q) ||
         b.accountNumber.toLowerCase().includes(q) ||
-        b.accountHolder.toLowerCase().includes(q)
+        b.accountHolder.toLowerCase().includes(q) ||
+        b.currency.toLowerCase().includes(q)
       );
     })
     .sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return b.updatedAt - a.updatedAt;
     });
+}
+
+export function calculateCardExpiryStatus(
+  expiry: string,
+  now: Date = new Date(),
+): { valid: boolean; statusText: string; urgent: boolean } | null {
+  const match = expiry.trim().match(/^(\d{1,2})\s*\/\s*(\d{2,4})$/);
+  if (!match) return null;
+
+  const month = Number(match[1]);
+  const rawYear = Number(match[2]);
+  if (month < 1 || month > 12) return null;
+
+  const year = rawYear < 100 ? 2000 + rawYear : rawYear;
+  const expiryEnd = new Date(year, month, 0, 23, 59, 59, 999);
+  const diffMs = expiryEnd.getTime() - now.getTime();
+  const daysLeft = Math.ceil(diffMs / 86_400_000);
+
+  if (daysLeft < 0) {
+    return { valid: false, statusText: 'Expired', urgent: true };
+  }
+  if (daysLeft <= 60) {
+    return { valid: true, statusText: `Expires in ${daysLeft}d`, urgent: true };
+  }
+
+  const totalMonths = (year - now.getFullYear()) * 12 + (month - (now.getMonth() + 1));
+  if (totalMonths >= 12) {
+    const yrs = Math.floor(totalMonths / 12);
+    const rem = totalMonths % 12;
+    return {
+      valid: true,
+      statusText: rem > 0 ? `${yrs}y ${rem}m left` : `${yrs}y left`,
+      urgent: false,
+    };
+  }
+  return {
+    valid: true,
+    statusText: `${Math.max(1, totalMonths)}m left`,
+    urgent: false,
+  };
+}
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+export function parseDueDay(raw: string): number | null {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return null;
+  const n = Number(digits);
+  if (n < 1 || n > 31) return null;
+  return n;
+}
+
+export function calculateNextDueDate(
+  dueDay: number | null,
+  now: Date = new Date(),
+): { nextDateText: string; countdownText: string; soon: boolean } | null {
+  if (dueDay === null || dueDay < 1 || dueDay > 31) return null;
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysInThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const clampedThisMonth = Math.min(dueDay, daysInThisMonth);
+
+  let target = new Date(now.getFullYear(), now.getMonth(), clampedThisMonth);
+  if (target.getTime() < todayStart.getTime()) {
+    const nextMonthYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const nextMonthIdx = (now.getMonth() + 1) % 12;
+    const daysInNextMonth = new Date(nextMonthYear, nextMonthIdx + 1, 0).getDate();
+    target = new Date(nextMonthYear, nextMonthIdx, Math.min(dueDay, daysInNextMonth));
+  }
+
+  const diffDays = Math.round((target.getTime() - todayStart.getTime()) / 86_400_000);
+  const monthLabel = SHORT_MONTHS[target.getMonth()] ?? '';
+  const nextDateText = `${monthLabel} ${target.getDate()}`;
+  const countdownText =
+    diffDays === 0 ? 'Due today' : diffDays === 1 ? 'Tomorrow' : `In ${diffDays} days`;
+
+  return {
+    nextDateText,
+    countdownText,
+    soon: diffDays <= 3,
+  };
 }
