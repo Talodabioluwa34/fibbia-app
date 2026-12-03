@@ -610,7 +610,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
-    alignSelf: 'center',
   },
   pinBox: {
     flex: 1,

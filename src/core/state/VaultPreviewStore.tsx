@@ -1,6 +1,25 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
+import { BankDraft, BankRecord } from '@/core/validation/banks';
 import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
+
+const INITIAL_BANKS: BankRecord[] = [
+  {
+    id: 'bank-gtb-1',
+    bankName: 'GTBank',
+    label: 'Daily spend',
+    accountNumber: '0123456789',
+    accountHolder: 'Talodabi',
+    pin: '4820',
+    cardLast4: '9132',
+    cvv: '',
+    bvn: '',
+    notes: '',
+    tint: 'orange',
+    pinned: true,
+    updatedAt: 1,
+  },
+];
 
 interface VaultPreviewState {
   hasVault: boolean;
@@ -12,6 +31,7 @@ interface VaultPreviewState {
   recoveryWords: string[];
   biometricsEnabled: boolean;
   driveConnected: boolean;
+  banks: BankRecord[];
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setBiometricsEnabled: (enabled: boolean) => void;
@@ -20,6 +40,10 @@ interface VaultPreviewState {
   setPrivatePin: (pin: string) => void;
   setPrivateUnlocked: (unlocked: boolean) => void;
   setDriveConnected: (connected: boolean) => void;
+  addBank: (draft: BankDraft) => void;
+  updateBank: (id: string, draft: BankDraft) => void;
+  deleteBank: (id: string) => void;
+  togglePinBank: (id: string) => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
   lockVault: () => void;
@@ -40,6 +64,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [recoveryWords] = useState<string[]>(() => generateDemoRecoveryWords());
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
+  const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
 
   const [clipboardToast, setClipboardToast] = useState<string | null>(null);
   const [clipboardSecondsLeft, setClipboardSecondsLeft] = useState(0);
@@ -81,6 +106,29 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     return () => clearInterval(timer);
   }, [clipboardSecondsLeft, clearClipboardNow]);
 
+  const addBank = useCallback((draft: BankDraft) => {
+    const id = `bank-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setBanks((prev) => [{ ...draft, id, updatedAt: Date.now() }, ...prev]);
+  }, []);
+
+  const updateBank = useCallback((id: string, draft: BankDraft) => {
+    setBanks((prev) =>
+      prev.map((item) => (item.id === id ? { ...draft, id, updatedAt: Date.now() } : item)),
+    );
+  }, []);
+
+  const deleteBank = useCallback((id: string) => {
+    setBanks((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const togglePinBank = useCallback((id: string) => {
+    setBanks((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, pinned: !item.pinned, updatedAt: Date.now() } : item,
+      ),
+    );
+  }, []);
+
   const value = useMemo<VaultPreviewState>(
     () => ({
       hasVault,
@@ -92,6 +140,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       recoveryWords,
       biometricsEnabled,
       driveConnected,
+      banks,
       clipboardToast,
       clipboardSecondsLeft,
       setBiometricsEnabled,
@@ -100,6 +149,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       setPrivatePin,
       setPrivateUnlocked,
       setDriveConnected,
+      addBank,
+      updateBank,
+      deleteBank,
+      togglePinBank,
       completeOnboarding: () => {
         setHasVault(true);
         setUnlocked(true);
@@ -112,6 +165,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setPrivatePin(null);
         setPrivateUnlocked(false);
         setDriveConnected(false);
+        setBanks(INITIAL_BANKS);
       },
       lockVault: () => {
         void clearClipboardNow();
@@ -132,8 +186,13 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       recoveryWords,
       biometricsEnabled,
       driveConnected,
+      banks,
       clipboardToast,
       clipboardSecondsLeft,
+      addBank,
+      updateBank,
+      deleteBank,
+      togglePinBank,
       clearClipboardNow,
       copySensitiveWithAutoClear,
     ],

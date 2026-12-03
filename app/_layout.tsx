@@ -105,6 +105,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing[4],
     right: spacing[4],
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
 });
