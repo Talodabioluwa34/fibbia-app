@@ -367,6 +367,7 @@ function IdDetailSheetInner({
 interface IdFormSheetProps {
   visible: boolean;
   initialRecord: IdRecord | null;
+  duplicateFrom?: IdRecord | null;
   onClose: () => void;
   onSave: (draft: IdDraft, existingId: string | null) => void;
 }
@@ -374,14 +375,16 @@ interface IdFormSheetProps {
 export function IdFormSheet({
   visible,
   initialRecord,
+  duplicateFrom = null,
   onClose,
   onSave,
 }: IdFormSheetProps) {
   if (!visible) return null;
   return (
     <IdFormSheetInner
-      key={initialRecord?.id ?? 'new'}
+      key={initialRecord?.id ?? (duplicateFrom ? `dup-${duplicateFrom.id}` : 'new')}
       initialRecord={initialRecord}
+      duplicateFrom={duplicateFrom}
       onClose={onClose}
       onSave={onSave}
     />
@@ -390,28 +393,30 @@ export function IdFormSheet({
 
 function IdFormSheetInner({
   initialRecord,
+  duplicateFrom,
   onClose,
   onSave,
 }: Omit<IdFormSheetProps, 'visible'>) {
   const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+  const seed = initialRecord ?? duplicateFrom ?? null;
 
-  const [category, setCategory] = useState<IdCategory>(initialRecord?.category ?? 'nin');
-  const [title, setTitle] = useState(initialRecord?.title ?? 'NIN');
-  const [idNumber, setIdNumber] = useState(initialRecord?.idNumber ?? '');
-  const [fullName, setFullName] = useState(initialRecord?.fullName ?? '');
-  const [issuer, setIssuer] = useState(initialRecord?.issuer ?? '');
-  const [issueDate, setIssueDate] = useState(initialRecord?.issueDate ?? '');
-  const [expiryDate, setExpiryDate] = useState(initialRecord?.expiryDate ?? '');
-  const [extraInfo, setExtraInfo] = useState(initialRecord?.extraInfo ?? '');
-  const [tint, setTint] = useState<BankTint>(initialRecord?.tint ?? 'emerald');
+  const [category, setCategory] = useState<IdCategory>(seed?.category ?? 'nin');
+  const [title, setTitle] = useState(seed?.title ?? 'NIN');
+  const [idNumber, setIdNumber] = useState(seed?.idNumber ?? '');
+  const [fullName, setFullName] = useState(seed?.fullName ?? '');
+  const [issuer, setIssuer] = useState(seed?.issuer ?? '');
+  const [issueDate, setIssueDate] = useState(seed?.issueDate ?? '');
+  const [expiryDate, setExpiryDate] = useState(seed?.expiryDate ?? '');
+  const [extraInfo, setExtraInfo] = useState(seed?.extraInfo ?? '');
+  const [tint, setTint] = useState<BankTint>(seed?.tint ?? 'emerald');
 
   const [showMore, setShowMore] = useState(
     Boolean(
-      initialRecord?.issuer ||
-        initialRecord?.issueDate ||
-        initialRecord?.expiryDate ||
-        initialRecord?.extraInfo,
+      seed?.issuer ||
+        seed?.issueDate ||
+        seed?.expiryDate ||
+        seed?.extraInfo,
     ),
   );
 

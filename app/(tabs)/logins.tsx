@@ -10,15 +10,20 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
+  Copy,
+  CopySimple,
   LockSimple,
   MagnifyingGlass,
+  PencilSimple,
   Plus,
   PushPin,
   ShieldCheck,
+  User,
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LoginFolderCard } from '@/components/BankFolderCard';
+import { CardContextMenu, CardMenuAction } from '@/components/CardContextMenu';
 import { LoginDetailSheet, LoginFormSheet } from '@/components/LoginSheets';
 import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
@@ -57,8 +62,10 @@ export default function LoginsTabScreen() {
   const [filter, setFilter] = useState<'all' | 'pinned'>('all');
 
   const [selectedLoginId, setSelectedLoginId] = useState<string | null>(null);
+  const [menuLoginId, setMenuLoginId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingLogin, setEditingLogin] = useState<LoginRecord | null>(null);
+  const [duplicateLogin, setDuplicateLogin] = useState<LoginRecord | null>(null);
 
   const hasPinnedMix = useMemo(
     () => logins.some((l) => l.pinned) && logins.some((l) => !l.pinned),
@@ -75,12 +82,23 @@ export default function LoginsTabScreen() {
     [logins, selectedLoginId],
   );
 
+  const menuLogin = useMemo(
+    () => logins.find((l) => l.id === menuLoginId) ?? null,
+    [logins, menuLoginId],
+  );
+
   const copiedLabel = clipboardToast ? clipboardToast.replace(/ copied$/, '') : null;
 
   const openAddForm = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setEditingLogin(null);
+    setDuplicateLogin(null);
     setFormOpen(true);
+  };
+
+  const openCardMenu = (record: LoginRecord) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setMenuLoginId(record.id);
   };
 
   const handleSaveLogin = (draft: LoginDraft, existingId: string | null) => {
@@ -91,12 +109,76 @@ export default function LoginsTabScreen() {
     }
     setFormOpen(false);
     setEditingLogin(null);
+    setDuplicateLogin(null);
   };
 
   const handleCopyPassword = (record: LoginRecord) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     void copySensitiveWithAutoClear(record.password, `${record.platform} password`);
   };
+
+  const menuActions: CardMenuAction[] = (() => {
+    if (!menuLogin) return [];
+    const identifier = getLoginPrimaryIdentifier(menuLogin);
+    const list: CardMenuAction[] = [
+      {
+        id: 'copy-password',
+        label: 'Copy password',
+        icon: <Copy size={19} weight="regular" color={colors.text.primary} />,
+        onPress: () => handleCopyPassword(menuLogin),
+      },
+    ];
+    if (identifier) {
+      list.push({
+        id: 'copy-identifier',
+        label: menuLogin.handle ? 'Copy username' : 'Copy email',
+        icon: <User size={19} weight="regular" color={colors.text.primary} />,
+        onPress: () => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          void copySensitiveWithAutoClear(
+            identifier,
+            `${menuLogin.platform} ${menuLogin.handle ? 'handle' : 'email'}`,
+          );
+        },
+      });
+    }
+    list.push(
+      {
+        id: 'pin',
+        label: menuLogin.pinned ? 'Unpin' : 'Pin to top',
+        icon: (
+          <PushPin
+            size={19}
+            weight={menuLogin.pinned ? 'fill' : 'regular'}
+            color={menuLogin.pinned ? colors.text.brand : colors.text.primary}
+          />
+        ),
+        tone: menuLogin.pinned ? 'brand' : 'default',
+        onPress: () => togglePinLogin(menuLogin.id),
+      },
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: <PencilSimple size={19} weight="regular" color={colors.text.primary} />,
+        onPress: () => {
+          setDuplicateLogin(null);
+          setEditingLogin(menuLogin);
+          setFormOpen(true);
+        },
+      },
+      {
+        id: 'duplicate',
+        label: 'Duplicate',
+        icon: <CopySimple size={19} weight="regular" color={colors.text.primary} />,
+        onPress: () => {
+          setEditingLogin(null);
+          setDuplicateLogin(menuLogin);
+          setFormOpen(true);
+        },
+      },
+    );
+    return list;
+  })();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]} edges={['top']}>
@@ -224,7 +306,7 @@ export default function LoginsTabScreen() {
                 key={item.id}
                 record={item}
                 onPress={() => setSelectedLoginId(item.id)}
-                onLongPress={() => handleCopyPassword(item)}
+                onLongPress={() => openCardMenu(item)}
               />
             ))}
           </View>
@@ -241,7 +323,7 @@ export default function LoginsTabScreen() {
                   key={item.id}
                   accessibilityRole="button"
                   onPress={() => setSelectedLoginId(item.id)}
-                  onLongPress={() => handleCopyPassword(item)}
+                  onLongPress={() => openCardMenu(item)}
                   delayLongPress={250}
                   style={({ pressed }) => [
                     styles.listCard,
@@ -311,6 +393,7 @@ export default function LoginsTabScreen() {
         onClose={() => setSelectedLoginId(null)}
         onEdit={(item) => {
           setSelectedLoginId(null);
+          setDuplicateLogin(null);
           setEditingLogin(item);
           setFormOpen(true);
         }}
@@ -323,12 +406,32 @@ export default function LoginsTabScreen() {
         onCopy={(val, label) => void copySensitiveWithAutoClear(val, label)}
       />
 
+      <CardContextMenu
+        visible={Boolean(menuLogin)}
+        title={menuLogin?.platform ?? ''}
+        subtitle={menuLogin ? getLoginPrimaryIdentifier(menuLogin) : ''}
+        pinned={menuLogin?.pinned}
+        accentColor={menuLogin ? getBankSwatch(menuLogin.tint).accent : undefined}
+        actions={menuActions}
+        onConfirmDelete={
+          menuLogin
+            ? () => {
+                deleteLogin(menuLogin.id);
+                setMenuLoginId(null);
+              }
+            : undefined
+        }
+        onClose={() => setMenuLoginId(null)}
+      />
+
       <LoginFormSheet
         visible={formOpen}
         initialRecord={editingLogin}
+        duplicateFrom={duplicateLogin}
         onClose={() => {
           setFormOpen(false);
           setEditingLogin(null);
+          setDuplicateLogin(null);
         }}
         onSave={handleSaveLogin}
       />

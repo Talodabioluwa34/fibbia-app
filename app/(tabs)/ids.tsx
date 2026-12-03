@@ -10,14 +10,18 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
+  Copy,
+  CopySimple,
   LockSimple,
   MagnifyingGlass,
+  PencilSimple,
   Plus,
   PushPin,
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IdFolderCard } from '@/components/BankFolderCard';
+import { CardContextMenu } from '@/components/CardContextMenu';
 import { IdDetailSheet, IdFormSheet } from '@/components/IdSheets';
 import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
@@ -54,8 +58,10 @@ export default function IdsTabScreen() {
   const [filter, setFilter] = useState<'all' | 'pinned'>('all');
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [menuItemId, setMenuItemId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<IdRecord | null>(null);
+  const [duplicateRecord, setDuplicateRecord] = useState<IdRecord | null>(null);
 
   const hasPinnedMix = useMemo(
     () => ids.some((i) => i.pinned) && ids.some((i) => !i.pinned),
@@ -72,12 +78,23 @@ export default function IdsTabScreen() {
     [ids, selectedId],
   );
 
+  const menuRecord = useMemo(
+    () => ids.find((i) => i.id === menuItemId) ?? null,
+    [ids, menuItemId],
+  );
+
   const copiedLabel = clipboardToast ? clipboardToast.replace(/ copied$/, '') : null;
 
   const openAddForm = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setEditingRecord(null);
+    setDuplicateRecord(null);
     setFormOpen(true);
+  };
+
+  const openCardMenu = (record: IdRecord) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setMenuItemId(record.id);
   };
 
   const handleSaveId = (draft: IdDraft, existingId: string | null) => {
@@ -88,6 +105,7 @@ export default function IdsTabScreen() {
     }
     setFormOpen(false);
     setEditingRecord(null);
+    setDuplicateRecord(null);
   };
 
   const handleCopyNumber = (record: IdRecord) => {
@@ -228,7 +246,7 @@ export default function IdsTabScreen() {
                 key={item.id}
                 record={item}
                 onPress={() => setSelectedId(item.id)}
-                onLongPress={() => handleCopyNumber(item)}
+                onLongPress={() => openCardMenu(item)}
               />
             ))}
           </View>
@@ -244,6 +262,8 @@ export default function IdsTabScreen() {
                   key={item.id}
                   accessibilityRole="button"
                   onPress={() => setSelectedId(item.id)}
+                  onLongPress={() => openCardMenu(item)}
+                  delayLongPress={250}
                   style={({ pressed }) => [
                     styles.listCard,
                     {
@@ -314,6 +334,7 @@ export default function IdsTabScreen() {
         onClose={() => setSelectedId(null)}
         onEdit={(item) => {
           setSelectedId(null);
+          setDuplicateRecord(null);
           setEditingRecord(item);
           setFormOpen(true);
         }}
@@ -325,12 +346,80 @@ export default function IdsTabScreen() {
         onCopy={(val, label) => void copySensitiveWithAutoClear(val, label)}
       />
 
+      <CardContextMenu
+        visible={Boolean(menuRecord)}
+        title={menuRecord?.title ?? ''}
+        subtitle={
+          menuRecord
+            ? [menuRecord.issuer, menuRecord.idNumber].filter(Boolean).join(' · ')
+            : ''
+        }
+        pinned={menuRecord?.pinned}
+        accentColor={menuRecord ? getBankSwatch(menuRecord.tint).accent : undefined}
+        actions={
+          menuRecord
+            ? [
+                {
+                  id: 'copy',
+                  label: 'Copy ID number',
+                  icon: <Copy size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => handleCopyNumber(menuRecord),
+                },
+                {
+                  id: 'pin',
+                  label: menuRecord.pinned ? 'Unpin' : 'Pin to top',
+                  icon: (
+                    <PushPin
+                      size={19}
+                      weight={menuRecord.pinned ? 'fill' : 'regular'}
+                      color={menuRecord.pinned ? colors.text.brand : colors.text.primary}
+                    />
+                  ),
+                  tone: menuRecord.pinned ? 'brand' : 'default',
+                  onPress: () => togglePinId(menuRecord.id),
+                },
+                {
+                  id: 'edit',
+                  label: 'Edit',
+                  icon: <PencilSimple size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => {
+                    setDuplicateRecord(null);
+                    setEditingRecord(menuRecord);
+                    setFormOpen(true);
+                  },
+                },
+                {
+                  id: 'duplicate',
+                  label: 'Duplicate',
+                  icon: <CopySimple size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => {
+                    setEditingRecord(null);
+                    setDuplicateRecord(menuRecord);
+                    setFormOpen(true);
+                  },
+                },
+              ]
+            : []
+        }
+        onConfirmDelete={
+          menuRecord
+            ? () => {
+                deleteId(menuRecord.id);
+                setMenuItemId(null);
+              }
+            : undefined
+        }
+        onClose={() => setMenuItemId(null)}
+      />
+
       <IdFormSheet
         visible={formOpen}
         initialRecord={editingRecord}
+        duplicateFrom={duplicateRecord}
         onClose={() => {
           setFormOpen(false);
           setEditingRecord(null);
+          setDuplicateRecord(null);
         }}
         onSave={handleSaveId}
       />

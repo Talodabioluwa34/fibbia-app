@@ -420,6 +420,7 @@ function LoginDetailSheetInner({
 interface LoginFormSheetProps {
   visible: boolean;
   initialRecord: LoginRecord | null;
+  duplicateFrom?: LoginRecord | null;
   onClose: () => void;
   onSave: (draft: LoginDraft, existingId: string | null) => void;
 }
@@ -427,14 +428,16 @@ interface LoginFormSheetProps {
 export function LoginFormSheet({
   visible,
   initialRecord,
+  duplicateFrom = null,
   onClose,
   onSave,
 }: LoginFormSheetProps) {
   if (!visible) return null;
   return (
     <LoginFormSheetInner
-      key={initialRecord?.id ?? 'new'}
+      key={initialRecord?.id ?? (duplicateFrom ? `dup-${duplicateFrom.id}` : 'new')}
       initialRecord={initialRecord}
+      duplicateFrom={duplicateFrom}
       onClose={onClose}
       onSave={onSave}
     />
@@ -443,24 +446,26 @@ export function LoginFormSheet({
 
 function LoginFormSheetInner({
   initialRecord,
+  duplicateFrom,
   onClose,
   onSave,
 }: Omit<LoginFormSheetProps, 'visible'>) {
   const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+  const seed = initialRecord ?? duplicateFrom ?? null;
 
-  const [preset, setPreset] = useState<LoginPresetId>(initialRecord?.preset ?? 'instagram');
-  const [platform, setPlatform] = useState(initialRecord?.platform ?? 'Instagram');
-  const [handle, setHandle] = useState(initialRecord?.handle ?? '');
-  const [emailOrPhone, setEmailOrPhone] = useState(initialRecord?.emailOrPhone ?? '');
-  const [password, setPassword] = useState(initialRecord?.password ?? '');
-  const [tint, setTint] = useState<BankTint>(initialRecord?.tint ?? 'plum');
+  const [preset, setPreset] = useState<LoginPresetId>(seed?.preset ?? 'instagram');
+  const [platform, setPlatform] = useState(seed?.platform ?? 'Instagram');
+  const [handle, setHandle] = useState(seed?.handle ?? '');
+  const [emailOrPhone, setEmailOrPhone] = useState(seed?.emailOrPhone ?? '');
+  const [password, setPassword] = useState(seed?.password ?? '');
+  const [tint, setTint] = useState<BankTint>(seed?.tint ?? 'plum');
 
-  const [twoFaType, setTwoFaType] = useState<TwoFaType>(initialRecord?.twoFaType ?? 'none');
+  const [twoFaType, setTwoFaType] = useState<TwoFaType>(seed?.twoFaType ?? 'none');
   const [codesText, setCodesText] = useState(
-    initialRecord ? formatBackupCodesText(initialRecord.backupCodes) : '',
+    seed ? formatBackupCodesText(seed.backupCodes) : '',
   );
-  const [notes, setNotes] = useState(initialRecord?.notes ?? '');
+  const [notes, setNotes] = useState(seed?.notes ?? '');
 
   const [showGeneratorControls, setShowGeneratorControls] = useState(false);
   const [pwLength, setPwLength] = useState<12 | 16 | 20>(16);
@@ -468,9 +473,9 @@ function LoginFormSheetInner({
 
   const [showTwoFa, setShowTwoFa] = useState(
     Boolean(
-      (initialRecord && initialRecord.twoFaType !== 'none') ||
-        initialRecord?.backupCodes.length ||
-        initialRecord?.notes,
+      (seed && seed.twoFaType !== 'none') ||
+        seed?.backupCodes.length ||
+        seed?.notes,
     ),
   );
   const [codesFocused, setCodesFocused] = useState(false);
@@ -505,7 +510,10 @@ function LoginFormSheetInner({
     setPasswordErr(check.passwordError);
     if (!check.valid) return;
 
-    const backupCodes = parseBackupCodesText(codesText, initialRecord?.backupCodes);
+    const backupCodes = parseBackupCodesText(
+      codesText,
+      initialRecord?.backupCodes,
+    );
     onSave(
       {
         preset,

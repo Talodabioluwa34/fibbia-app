@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -10,16 +11,21 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
+  Copy,
+  CopySimple,
   LockSimple,
   MagnifyingGlass,
+  PencilSimple,
   Plus,
   PushPin,
+  ShareNetwork,
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankFolderCard } from '@/components/BankFolderCard';
 import { BankLogoMark } from '@/components/BankLogoMark';
 import { BankDetailSheet, BankFormSheet } from '@/components/BankSheets';
+import { CardContextMenu } from '@/components/CardContextMenu';
 import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
@@ -56,8 +62,10 @@ export default function BanksTabScreen() {
   const [filter, setFilter] = useState<'all' | 'pinned'>('all');
 
   const [selectedBankId, setSelectedBankId] = useState<string | null>(null);
+  const [menuBankId, setMenuBankId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<BankRecord | null>(null);
+  const [duplicateBank, setDuplicateBank] = useState<BankRecord | null>(null);
 
   const hasPinnedMix = useMemo(
     () => banks.some((b) => b.pinned) && banks.some((b) => !b.pinned),
@@ -74,12 +82,23 @@ export default function BanksTabScreen() {
     [banks, selectedBankId],
   );
 
+  const menuBank = useMemo(
+    () => banks.find((b) => b.id === menuBankId) ?? null,
+    [banks, menuBankId],
+  );
+
   const copiedLabel = clipboardToast ? clipboardToast.replace(/ copied$/, '') : null;
 
   const openAddForm = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setEditingBank(null);
+    setDuplicateBank(null);
     setFormOpen(true);
+  };
+
+  const openCardMenu = (bank: BankRecord) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setMenuBankId(bank.id);
   };
 
   const handleSaveBank = (draft: BankDraft, existingId: string | null) => {
@@ -90,11 +109,17 @@ export default function BanksTabScreen() {
     }
     setFormOpen(false);
     setEditingBank(null);
+    setDuplicateBank(null);
   };
 
   const handleCopyAccount = (bank: BankRecord) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     void copySensitiveWithAutoClear(bank.accountNumber, `${bank.bankName} account`);
+  };
+
+  const handleShareBank = (bank: BankRecord) => {
+    const lines = [bank.bankName, bank.accountNumber, bank.accountHolder].filter(Boolean);
+    void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
 
   return (
@@ -230,7 +255,7 @@ export default function BanksTabScreen() {
                 key={bank.id}
                 bank={bank}
                 onPress={() => setSelectedBankId(bank.id)}
-                onLongPress={() => handleCopyAccount(bank)}
+                onLongPress={() => openCardMenu(bank)}
               />
             ))}
           </View>
@@ -247,6 +272,8 @@ export default function BanksTabScreen() {
                   key={bank.id}
                   accessibilityRole="button"
                   onPress={() => setSelectedBankId(bank.id)}
+                  onLongPress={() => openCardMenu(bank)}
+                  delayLongPress={250}
                   style={({ pressed }) => [
                     styles.listCard,
                     {
@@ -325,6 +352,7 @@ export default function BanksTabScreen() {
         onClose={() => setSelectedBankId(null)}
         onEdit={(item) => {
           setSelectedBankId(null);
+          setDuplicateBank(null);
           setEditingBank(item);
           setFormOpen(true);
         }}
@@ -336,12 +364,92 @@ export default function BanksTabScreen() {
         onCopy={(val, label) => void copySensitiveWithAutoClear(val, label)}
       />
 
+      <CardContextMenu
+        visible={Boolean(menuBank)}
+        title={menuBank?.bankName ?? ''}
+        subtitle={
+          menuBank
+            ? [
+                menuBank.currency,
+                menuBank.accountNumber,
+                menuBank.label,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : ''
+        }
+        pinned={menuBank?.pinned}
+        accentColor={menuBank ? getBankSwatch(menuBank.tint).accent : undefined}
+        actions={
+          menuBank
+            ? [
+                {
+                  id: 'copy',
+                  label: 'Copy account number',
+                  icon: <Copy size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => handleCopyAccount(menuBank),
+                },
+                {
+                  id: 'share',
+                  label: 'Send account details',
+                  icon: <ShareNetwork size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => handleShareBank(menuBank),
+                },
+                {
+                  id: 'pin',
+                  label: menuBank.pinned ? 'Unpin' : 'Pin to top',
+                  icon: (
+                    <PushPin
+                      size={19}
+                      weight={menuBank.pinned ? 'fill' : 'regular'}
+                      color={menuBank.pinned ? colors.text.brand : colors.text.primary}
+                    />
+                  ),
+                  tone: menuBank.pinned ? 'brand' : 'default',
+                  onPress: () => togglePinBank(menuBank.id),
+                },
+                {
+                  id: 'edit',
+                  label: 'Edit',
+                  icon: <PencilSimple size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => {
+                    setDuplicateBank(null);
+                    setEditingBank(menuBank);
+                    setFormOpen(true);
+                  },
+                },
+                {
+                  id: 'duplicate',
+                  label: 'Duplicate',
+                  icon: <CopySimple size={19} weight="regular" color={colors.text.primary} />,
+                  onPress: () => {
+                    setEditingBank(null);
+                    setDuplicateBank(menuBank);
+                    setFormOpen(true);
+                  },
+                },
+              ]
+            : []
+        }
+        onConfirmDelete={
+          menuBank
+            ? () => {
+                deleteBank(menuBank.id);
+                setMenuBankId(null);
+              }
+            : undefined
+        }
+        onClose={() => setMenuBankId(null)}
+      />
+
       <BankFormSheet
         visible={formOpen}
         initialBank={editingBank}
+        duplicateFrom={duplicateBank}
         onClose={() => {
           setFormOpen(false);
           setEditingBank(null);
+          setDuplicateBank(null);
         }}
         onSave={handleSaveBank}
       />

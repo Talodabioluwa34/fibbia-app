@@ -563,6 +563,7 @@ function BankDetailSheetInner({
 interface BankFormSheetProps {
   visible: boolean;
   initialBank: BankRecord | null;
+  duplicateFrom?: BankRecord | null;
   onClose: () => void;
   onSave: (draft: BankDraft, existingId: string | null) => void;
 }
@@ -570,14 +571,16 @@ interface BankFormSheetProps {
 export function BankFormSheet({
   visible,
   initialBank,
+  duplicateFrom = null,
   onClose,
   onSave,
 }: BankFormSheetProps) {
   if (!visible) return null;
   return (
     <BankFormSheetInner
-      key={initialBank?.id ?? 'new'}
+      key={initialBank?.id ?? (duplicateFrom ? `dup-${duplicateFrom.id}` : 'new')}
       initialBank={initialBank}
+      duplicateFrom={duplicateFrom}
       onClose={onClose}
       onSave={onSave}
     />
@@ -586,43 +589,45 @@ export function BankFormSheet({
 
 function BankFormSheetInner({
   initialBank,
+  duplicateFrom,
   onClose,
   onSave,
 }: Omit<BankFormSheetProps, 'visible'>) {
   const { colors, elevation, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+  const seed = initialBank ?? duplicateFrom ?? null;
 
-  const [bankName, setBankName] = useState(initialBank?.bankName ?? '');
-  const [accountNumber, setAccountNumber] = useState(initialBank?.accountNumber ?? '');
-  const [accountHolder, setAccountHolder] = useState(initialBank?.accountHolder ?? '');
-  const [label, setLabel] = useState(initialBank?.label ?? '');
-  const [currency, setCurrency] = useState<CurrencyCode>(initialBank?.currency ?? 'NGN');
-  const [tint, setTint] = useState<BankTint>(initialBank?.tint ?? 'orange');
-  const [tintTouched, setTintTouched] = useState(Boolean(initialBank));
+  const [bankName, setBankName] = useState(seed?.bankName ?? '');
+  const [accountNumber, setAccountNumber] = useState(seed?.accountNumber ?? '');
+  const [accountHolder, setAccountHolder] = useState(seed?.accountHolder ?? '');
+  const [label, setLabel] = useState(seed?.label ?? '');
+  const [currency, setCurrency] = useState<CurrencyCode>(seed?.currency ?? 'NGN');
+  const [tint, setTint] = useState<BankTint>(seed?.tint ?? 'orange');
+  const [tintTouched, setTintTouched] = useState(Boolean(seed));
 
-  const [transferPin, setTransferPin] = useState(initialBank?.transferPin ?? '');
-  const [cardNumber, setCardNumber] = useState(initialBank?.cardNumber ?? '');
-  const [cardExpiry, setCardExpiry] = useState(initialBank?.cardExpiry ?? '');
-  const [cvv, setCvv] = useState(initialBank?.cvv ?? '');
-  const [cardPin, setCardPin] = useState(initialBank?.cardPin ?? '');
+  const [transferPin, setTransferPin] = useState(seed?.transferPin ?? '');
+  const [cardNumber, setCardNumber] = useState(seed?.cardNumber ?? '');
+  const [cardExpiry, setCardExpiry] = useState(seed?.cardExpiry ?? '');
+  const [cvv, setCvv] = useState(seed?.cvv ?? '');
+  const [cardPin, setCardPin] = useState(seed?.cardPin ?? '');
 
   const [dueDayInput, setDueDayInput] = useState(
-    initialBank?.dueDay ? String(initialBank.dueDay) : '',
+    seed?.dueDay ? String(seed.dueDay) : '',
   );
-  const [bvn, setBvn] = useState(initialBank?.bvn ?? '');
-  const [notes, setNotes] = useState(initialBank?.notes ?? '');
+  const [bvn, setBvn] = useState(seed?.bvn ?? '');
+  const [notes, setNotes] = useState(seed?.notes ?? '');
 
   const [showCardAndPins, setShowCardAndPins] = useState(
     Boolean(
-      initialBank?.transferPin ||
-      initialBank?.cardNumber ||
-      initialBank?.cardExpiry ||
-      initialBank?.cvv ||
-      initialBank?.cardPin,
+      seed?.transferPin ||
+      seed?.cardNumber ||
+      seed?.cardExpiry ||
+      seed?.cvv ||
+      seed?.cardPin,
     ),
   );
   const [showScheduleAndNotes, setShowScheduleAndNotes] = useState(
-    Boolean(initialBank?.dueDay || initialBank?.bvn || initialBank?.notes),
+    Boolean(seed?.dueDay || seed?.bvn || seed?.notes),
   );
 
   const [bankNameErr, setBankNameErr] = useState<string | null>(null);

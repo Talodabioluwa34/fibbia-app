@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PushPin } from 'phosphor-react-native';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BankLogoMark } from '@/components/BankLogoMark';
 import {
@@ -145,6 +146,21 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
         />
       </Svg>
 
+      {/* Tactile top-left tab pin glyph when pinned */}
+      {bank.pinned ? (
+        <View
+          style={[
+            styles.tabPinWrap,
+            {
+              left: isHero ? 11 : 15,
+              top: isHero ? 11 : 15,
+            },
+          ]}
+        >
+          <PushPin size={isHero ? 10 : 12} weight="fill" color={swatch.accent} />
+        </View>
+      ) : null}
+
       {/* Crisp bottom-left fibbia stamp next to SVG clasp */}
       <Text
         style={[
@@ -287,7 +303,7 @@ export function BankFolderCard({ bank, onPress, onLongPress }: BankFolderCardPro
       tint={bank.tint}
       pinned={bank.pinned}
       accessibilityLabel={`${bank.bankName} ending in ${tail}`}
-      accessibilityHint="Tap for details, hold to copy account number"
+      accessibilityHint="Tap for details, hold for options"
       onPress={onPress}
       onLongPress={onLongPress}
     />
@@ -311,7 +327,7 @@ export function IdFolderCard({ record, onPress, onLongPress }: IdFolderCardProps
       pinned={record.pinned}
       badgeText={getIdBadge(record)}
       accessibilityLabel={`${record.title} ending in ${tail}`}
-      accessibilityHint="Tap for details, hold to copy ID number"
+      accessibilityHint="Tap for details, hold for options"
       onPress={onPress}
       onLongPress={onLongPress}
     />
@@ -335,7 +351,7 @@ export function LoginFolderCard({ record, onPress, onLongPress }: LoginFolderCar
       pinned={record.pinned}
       badgeText={getLoginBadge(record)}
       accessibilityLabel={`${record.platform} ${identifier}`}
-      accessibilityHint="Tap for details, hold to copy password"
+      accessibilityHint="Tap for details, hold for options"
       onPress={onPress}
       onLongPress={onLongPress}
     />
@@ -357,6 +373,10 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.sansSemiBold,
     letterSpacing: -0.25,
     opacity: 0.56,
+  },
+  tabPinWrap: {
+    position: 'absolute',
+    opacity: 0.9,
   },
   monogramTile: {
     position: 'absolute',
