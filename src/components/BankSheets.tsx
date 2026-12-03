@@ -26,6 +26,8 @@ import {
 } from 'phosphor-react-native';
 import { BankFolderArtwork } from '@/components/BankFolderCard';
 import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
+import { VaultPhotoField, VaultPhotoSection } from '@/components/VaultPhotoAttachments';
+import { VaultPhotoAttachment } from '@/core/validation/attachments';
 import {
   BANK_SWATCHES,
   BankDraft,
@@ -529,6 +531,13 @@ function BankDetailSheetInner({
                 </View>
               ) : null}
 
+              <VaultPhotoSection
+                title="Card photos"
+                recordTitle={bank.bankName}
+                photos={bank.photos ?? []}
+                accentColor={swatch.accent}
+              />
+
               <View style={styles.detailFooter}>
                 <Pressable
                   accessibilityRole="button"
@@ -616,6 +625,7 @@ function BankFormSheetInner({
   );
   const [bvn, setBvn] = useState(seed?.bvn ?? '');
   const [notes, setNotes] = useState(seed?.notes ?? '');
+  const [photos, setPhotos] = useState<VaultPhotoAttachment[]>(seed?.photos ?? []);
 
   const [showCardAndPins, setShowCardAndPins] = useState(
     Boolean(
@@ -629,6 +639,7 @@ function BankFormSheetInner({
   const [showScheduleAndNotes, setShowScheduleAndNotes] = useState(
     Boolean(seed?.dueDay || seed?.bvn || seed?.notes),
   );
+  const [showPhotos, setShowPhotos] = useState(Boolean(seed?.photos?.length));
 
   const [bankNameErr, setBankNameErr] = useState<string | null>(null);
   const [accountErr, setAccountErr] = useState<string | null>(null);
@@ -657,6 +668,7 @@ function BankFormSheetInner({
         dueDay: parsedDueDay,
         bvn: bvn.trim(),
         notes: notes.trim(),
+        photos,
         tint,
         pinned: initialBank ? initialBank.pinned : false,
       },
@@ -899,6 +911,27 @@ function BankFormSheetInner({
                     onChangeText={setNotes}
                   />
                 </View>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowPhotos((prev) => !prev)}
+                style={styles.extrasToggle}
+              >
+                <Text style={[typography.label, { color: colors.text.brand }]}>
+                  {showPhotos
+                    ? 'Hide card photos'
+                    : `+ Scan or add ATM card photos${photos.length ? ` (${photos.length})` : ''}`}
+                </Text>
+              </Pressable>
+
+              {showPhotos ? (
+                <VaultPhotoField
+                  photos={photos}
+                  slotLabels={['Front', 'Back']}
+                  defaultAspect="card"
+                  onChange={setPhotos}
+                />
               ) : null}
 
               <View style={{ paddingTop: spacing[2] }}>

@@ -23,6 +23,8 @@ import {
 } from 'phosphor-react-native';
 import { BankFolderArtwork } from '@/components/BankFolderCard';
 import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
+import { VaultPhotoField, VaultPhotoSection } from '@/components/VaultPhotoAttachments';
+import { VaultPhotoAttachment } from '@/core/validation/attachments';
 import {
   BANK_SWATCHES,
   BankTint,
@@ -312,6 +314,13 @@ function IdDetailSheetInner({
                 </Pressable>
               ) : null}
 
+              <VaultPhotoSection
+                title="ID photos"
+                recordTitle={record.title}
+                photos={record.photos ?? []}
+                accentColor={swatch.accent}
+              />
+
               {record.extraInfo.trim() ? (
                 <Pressable
                   accessibilityRole="button"
@@ -332,6 +341,13 @@ function IdDetailSheetInner({
                   <Copy size={15} weight="regular" color={colors.text.tertiary} />
                 </Pressable>
               ) : null}
+
+              <VaultPhotoSection
+                title="ID photos"
+                recordTitle={record.title}
+                photos={record.photos ?? []}
+                accentColor={swatch.accent}
+              />
 
               <View style={styles.detailFooter}>
                 <Pressable
@@ -409,6 +425,7 @@ function IdFormSheetInner({
   const [issueDate, setIssueDate] = useState(seed?.issueDate ?? '');
   const [expiryDate, setExpiryDate] = useState(seed?.expiryDate ?? '');
   const [extraInfo, setExtraInfo] = useState(seed?.extraInfo ?? '');
+  const [photos, setPhotos] = useState<VaultPhotoAttachment[]>(seed?.photos ?? []);
   const [tint, setTint] = useState<BankTint>(seed?.tint ?? 'emerald');
 
   const [showMore, setShowMore] = useState(
@@ -419,6 +436,7 @@ function IdFormSheetInner({
         seed?.extraInfo,
     ),
   );
+  const [showPhotos, setShowPhotos] = useState(Boolean(seed?.photos?.length));
 
   const [titleErr, setTitleErr] = useState<string | null>(null);
   const [numberErr, setNumberErr] = useState<string | null>(null);
@@ -451,6 +469,7 @@ function IdFormSheetInner({
         issueDate: issueDate.trim(),
         expiryDate: expiryDate.trim(),
         extraInfo: extraInfo.trim(),
+        photos,
         tint,
         pinned: initialRecord ? initialRecord.pinned : false,
       },
@@ -643,6 +662,27 @@ function IdFormSheetInner({
                     onChangeText={setExtraInfo}
                   />
                 </View>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowPhotos((prev) => !prev)}
+                style={styles.extrasToggle}
+              >
+                <Text style={[typography.label, { color: colors.text.brand }]}>
+                  {showPhotos
+                    ? 'Hide ID photos'
+                    : `+ Scan or add ID photos${photos.length ? ` (${photos.length})` : ''}`}
+                </Text>
+              </Pressable>
+
+              {showPhotos ? (
+                <VaultPhotoField
+                  photos={photos}
+                  slotLabels={['Front', 'Back', 'Document']}
+                  defaultAspect={category === 'passport' ? 'passport' : 'card'}
+                  onChange={setPhotos}
+                />
               ) : null}
 
               <View style={{ paddingTop: spacing[2] }}>

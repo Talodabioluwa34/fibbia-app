@@ -1,3 +1,4 @@
+import { VaultPhotoAttachment } from './attachments';
 import { BankTint, getBankInitials, trailingDigits } from './banks';
 
 export type IdCategory =
@@ -84,6 +85,7 @@ export interface IdRecord {
   issueDate: string;
   expiryDate: string;
   extraInfo: string;
+  photos?: VaultPhotoAttachment[];
   tint: BankTint;
   pinned: boolean;
   updatedAt: number;

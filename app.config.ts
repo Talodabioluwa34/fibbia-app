@@ -55,6 +55,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Allow Fibbia to use biometrics for quick access to your main vault.',
       },
     ],
+    [
+      'expo-camera',
+      {
+        cameraPermission:
+          'Allow Fibbia to scan your payment cards and personal IDs securely on-device.',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Allow Fibbia to import card or ID photos from your library for scanning and cropping.',
+      },
+    ],
     'expo-secure-store',
   ],
   experiments: {

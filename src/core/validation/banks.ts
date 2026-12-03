@@ -1,3 +1,5 @@
+import { VaultPhotoAttachment } from './attachments';
+
 export type BankTint = 'orange' | 'cobalt' | 'emerald' | 'slate' | 'plum' | 'sand';
 export type CurrencyCode = 'NGN' | 'USD' | 'GBP' | 'EUR';
 
@@ -182,6 +184,7 @@ export interface BankRecord {
   dueDay: number | null;
   bvn: string;
   notes: string;
+  photos?: VaultPhotoAttachment[];
   tint: BankTint;
   pinned: boolean;
   updatedAt: number;
