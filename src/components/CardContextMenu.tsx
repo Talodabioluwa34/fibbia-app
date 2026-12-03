@@ -27,7 +27,7 @@ interface CardContextMenuProps {
 
 /**
  * Shared floating contextual action menu shown on card press-and-hold.
- * Supports built-in two-tap confirmation for destructive deletion.
+ * Transitions to a focused centered confirmation dialog for destructive deletion.
  */
 export function CardContextMenu(props: CardContextMenuProps) {
   if (!props.visible) return null;
@@ -50,178 +50,212 @@ function CardContextMenuInner({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
-        style={[styles.backdrop, { backgroundColor: colors.bg.scrim }]}
+        style={[
+          styles.backdrop,
+          confirmingDelete ? styles.backdropCentered : styles.backdropBottom,
+          { backgroundColor: colors.bg.scrim },
+        ]}
         onPress={onClose}
       >
-        <View style={styles.anchorWrap} pointerEvents="box-none">
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.bg.surfaceElevated,
-                boxShadow: elevation.sheet,
-              },
-            ]}
-          >
-            {/* Held item identity header */}
-            <View
+        {confirmingDelete && onConfirmDelete ? (
+          <View style={styles.dialogWrap} pointerEvents="box-none">
+            <Pressable
+              onPress={(e) => e.stopPropagation()}
               style={[
-                styles.header,
-                { borderBottomColor: colors.border.default },
+                styles.dialogCard,
+                {
+                  backgroundColor: colors.bg.surfaceElevated,
+                  boxShadow: elevation.sheet,
+                },
               ]}
             >
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={styles.titleRow}>
-                  <Text
-                    numberOfLines={1}
-                    style={[typography.bodyStrong, { color: colors.text.primary }]}
-                  >
-                    {title}
-                  </Text>
-                  {pinned ? (
-                    <PushPin
-                      size={13}
-                      weight="fill"
-                      color={accentColor ?? colors.text.brand}
-                    />
-                  ) : null}
-                </View>
-                {subtitle ? (
-                  <Text
-                    numberOfLines={1}
-                    style={[typography.caption, { color: colors.text.secondary }]}
-                  >
-                    {subtitle}
-                  </Text>
-                ) : null}
+              <View
+                style={[
+                  styles.dangerIconWrap,
+                  { backgroundColor: colors.status.dangerBg },
+                ]}
+              >
+                <Trash size={22} weight="regular" color={colors.status.dangerInk} />
               </View>
-            </View>
 
-            {confirmingDelete && onConfirmDelete ? (
-              <View style={styles.confirmBox}>
-                <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+              <View style={styles.dialogCopy}>
+                <Text
+                  style={[
+                    typography.section,
+                    { color: colors.text.primary, textAlign: 'center' },
+                  ]}
+                >
                   Delete {deleteTitle ?? title}?
                 </Text>
-                <Text style={[typography.label, { color: colors.text.secondary }]}>
-                  This removes the item from your vault permanently.
+                <Text
+                  style={[
+                    typography.label,
+                    { color: colors.text.secondary, textAlign: 'center' },
+                  ]}
+                >
+                  This removes this item from your vault permanently.
                 </Text>
-                <View style={styles.confirmActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setConfirmingDelete(false)}
-                    style={({ pressed }) => [
-                      styles.confirmBtn,
-                      {
-                        backgroundColor: pressed ? colors.bg.surface : colors.bg.subtle,
-                      },
-                    ]}
-                  >
-                    <Text style={[typography.label, { color: colors.text.primary }]}>
-                      Cancel
+              </View>
+
+              <View style={styles.confirmActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onClose}
+                  style={({ pressed }) => [
+                    styles.confirmBtn,
+                    {
+                      backgroundColor: pressed ? colors.bg.surface : colors.bg.subtle,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                    Cancel
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void Haptics.notificationAsync(
+                      Haptics.NotificationFeedbackType.Warning,
+                    ).catch(() => {});
+                    setConfirmingDelete(false);
+                    onConfirmDelete();
+                  }}
+                  style={({ pressed }) => [
+                    styles.confirmBtn,
+                    {
+                      backgroundColor: colors.status.dangerBg,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.bodyStrong, { color: colors.status.dangerInk }]}>
+                    Delete
+                  </Text>
+                </Pressable>
+              </View>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.anchorWrap} pointerEvents="box-none">
+            <Pressable
+              onPress={(e) => e.stopPropagation()}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.bg.surfaceElevated,
+                  boxShadow: elevation.sheet,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.header,
+                  { borderBottomColor: colors.border.default },
+                ]}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={styles.titleRow}>
+                    <Text
+                      numberOfLines={1}
+                      style={[typography.bodyStrong, { color: colors.text.primary }]}
+                    >
+                      {title}
                     </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      void Haptics.notificationAsync(
-                        Haptics.NotificationFeedbackType.Warning,
-                      ).catch(() => {});
-                      setConfirmingDelete(false);
-                      onConfirmDelete();
-                    }}
-                    style={({ pressed }) => [
-                      styles.confirmBtn,
-                      {
-                        backgroundColor: colors.status.dangerBg,
-                        opacity: pressed ? 0.85 : 1,
-                      },
-                    ]}
-                  >
-                    <Text style={[typography.label, { color: colors.status.dangerInk }]}>
-                      Delete
+                    {pinned ? (
+                      <PushPin
+                        size={13}
+                        weight="fill"
+                        color={accentColor ?? colors.text.brand}
+                      />
+                    ) : null}
+                  </View>
+                  {subtitle ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[typography.caption, { color: colors.text.secondary }]}
+                    >
+                      {subtitle}
                     </Text>
-                  </Pressable>
+                  ) : null}
                 </View>
               </View>
-            ) : (
-              <>
-                <View style={styles.actionList}>
-                  {actions.map((action, index) => {
-                    const isBrand = action.tone === 'brand';
-                    return (
-                      <Pressable
-                        key={action.id}
-                        accessibilityRole="button"
-                        onPress={() => {
-                          void Haptics.selectionAsync().catch(() => {});
-                          onClose();
-                          action.onPress();
-                        }}
-                        style={({ pressed }) => [
-                          styles.actionRow,
-                          index < actions.length - 1
-                            ? {
-                                borderBottomWidth: StyleSheet.hairlineWidth,
-                                borderBottomColor: colors.border.default,
-                              }
-                            : null,
+
+              <View style={styles.actionList}>
+                {actions.map((action, index) => {
+                  const isBrand = action.tone === 'brand';
+                  return (
+                    <Pressable
+                      key={action.id}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        void Haptics.selectionAsync().catch(() => {});
+                        onClose();
+                        action.onPress();
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionRow,
+                        index < actions.length - 1
+                          ? {
+                              borderBottomWidth: StyleSheet.hairlineWidth,
+                              borderBottomColor: colors.border.default,
+                            }
+                          : null,
+                        {
+                          backgroundColor: pressed ? colors.bg.subtle : 'transparent',
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.bodyStrong,
                           {
-                            backgroundColor: pressed ? colors.bg.subtle : 'transparent',
+                            color: isBrand ? colors.text.brand : colors.text.primary,
+                            flex: 1,
                           },
                         ]}
                       >
-                        <Text
-                          style={[
-                            typography.bodyStrong,
-                            {
-                              color: isBrand ? colors.text.brand : colors.text.primary,
-                              flex: 1,
-                            },
-                          ]}
-                        >
-                          {action.label}
-                        </Text>
-                        <View style={styles.iconWrap}>{action.icon}</View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                        {action.label}
+                      </Text>
+                      <View style={styles.iconWrap}>{action.icon}</View>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-                {onConfirmDelete ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-                        () => {},
-                      );
-                      setConfirmingDelete(true);
-                    }}
-                    style={({ pressed }) => [
-                      styles.deleteRow,
-                      {
-                        borderTopColor: colors.border.default,
-                        backgroundColor: pressed ? colors.status.dangerBg : 'transparent',
-                      },
+              {onConfirmDelete ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+                      () => {},
+                    );
+                    setConfirmingDelete(true);
+                  }}
+                  style={({ pressed }) => [
+                    styles.deleteRow,
+                    {
+                      borderTopColor: colors.border.default,
+                      backgroundColor: pressed ? colors.status.dangerBg : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.bodyStrong,
+                      { color: colors.text.danger, flex: 1 },
                     ]}
                   >
-                    <Text
-                      style={[
-                        typography.bodyStrong,
-                        { color: colors.text.danger, flex: 1 },
-                      ]}
-                    >
-                      Delete
-                    </Text>
-                    <View style={styles.iconWrap}>
-                      <Trash size={19} weight="regular" color={colors.text.danger} />
-                    </View>
-                  </Pressable>
-                ) : null}
-              </>
-            )}
-          </Pressable>
-        </View>
+                    Delete
+                  </Text>
+                  <View style={styles.iconWrap}>
+                    <Trash size={19} weight="regular" color={colors.text.danger} />
+                  </View>
+                </Pressable>
+              ) : null}
+            </Pressable>
+          </View>
+        )}
       </Pressable>
     </Modal>
   );
@@ -230,18 +264,47 @@ function CardContextMenuInner({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
+  },
+  backdropBottom: {
     justifyContent: 'flex-end',
     paddingHorizontal: spacing[4],
-    paddingBottom: spacing[8],
+    paddingBottom: spacing[12],
+  },
+  backdropCentered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing[6],
   },
   anchorWrap: {
     width: '100%',
     maxWidth: 360,
     alignSelf: 'center',
   },
+  dialogWrap: {
+    width: '100%',
+    maxWidth: 320,
+    alignSelf: 'center',
+  },
   card: {
     borderRadius: radius.xl,
     overflow: 'hidden',
+  },
+  dialogCard: {
+    borderRadius: radius.xl,
+    padding: spacing[5],
+    alignItems: 'center',
+    gap: spacing[4],
+  },
+  dangerIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dialogCopy: {
+    gap: spacing[1],
+    alignItems: 'center',
   },
   header: {
     paddingHorizontal: spacing[4],
@@ -276,18 +339,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmBox: {
-    padding: spacing[4],
-    gap: spacing[3],
-  },
   confirmActions: {
+    width: '100%',
     flexDirection: 'row',
     gap: spacing[3],
     marginTop: spacing[1],
   },
   confirmBtn: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 46,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
