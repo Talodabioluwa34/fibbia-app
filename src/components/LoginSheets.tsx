@@ -19,14 +19,11 @@ import {
   Eye,
   EyeSlash,
   Note,
-  PencilSimple,
-  PushPin,
   ShieldCheck,
   Trash,
-  X,
 } from 'phosphor-react-native';
-import { BankFolderArtwork } from '@/components/BankFolderCard';
 import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
+import { VaultDetailModalShell } from '@/components/VaultDetailModalShell';
 import { BANK_SWATCHES, BankTint, getBankSwatch } from '@/core/validation/banks';
 import {
   formatBackupCodesText,
@@ -94,7 +91,7 @@ function LoginDetailSheetInner({
   onToggleCodeUsed,
   onCopy,
 }: Omit<LoginDetailSheetProps, 'record'> & { record: LoginRecord }) {
-  const { colors, elevation, resolvedMode } = useTheme();
+  const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
 
   const [passwordRevealed, setPasswordRevealed] = useState(false);
@@ -107,7 +104,6 @@ function LoginDetailSheetInner({
   const showSecondaryEmail =
     Boolean(record.handle.trim()) && Boolean(record.emailOrPhone.trim());
 
-  const rowBg = isLight ? colors.bg.subtle : colors.bg.surface;
   const pillBg = isLight ? colors.bg.surface : colors.bg.subtle;
   const unusedCount = record.backupCodes.filter((c) => !c.used).length;
 
@@ -116,304 +112,263 @@ function LoginDetailSheetInner({
     onCopy(value, label);
   };
 
+  const fullHintParts: string[] = [];
+  if (showSecondaryEmail) fullHintParts.push('Email');
+  if (record.backupCodes.length > 0) {
+    fullHintParts.push(`${record.backupCodes.length} backup codes`);
+  }
+  if (record.notes.trim()) fullHintParts.push('Notes');
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[styles.scrim, { backgroundColor: colors.bg.scrim }]} onPress={onClose}>
-        <View style={styles.sheetOuter}>
-          <View style={styles.peekingHeroWrap} pointerEvents="none">
-            <BankFolderArtwork
-              bank={{
-                bankName: record.platform,
-                tint: record.tint,
-                pinned: record.pinned,
-                badgeText: badge,
-              }}
-              variant="hero"
-            />
-          </View>
+    <VaultDetailModalShell
+      title={record.platform}
+      subtitle={record.twoFaType !== 'none' ? `2FA · ${getTwoFaLabel(record.twoFaType)}` : undefined}
+      artwork={{
+        bankName: record.platform,
+        tint: record.tint,
+        pinned: record.pinned,
+        badgeText: badge,
+      }}
+      accentColor={swatch.accent}
+      pinned={record.pinned}
+      pinLabel={record.pinned ? 'Unpin login' : 'Pin login'}
+      editLabel={`Edit ${record.platform}`}
+      fullDetailsHint={fullHintParts.join(' · ') || undefined}
+      onClose={onClose}
+      onEdit={() => onEdit(record)}
+      onTogglePin={() => onTogglePin(record.id)}
+      renderContent={(mode) => {
+        const rowBg =
+          mode === 'full' ? colors.bg.surface : isLight ? colors.bg.subtle : colors.bg.surface;
 
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.detailSheet,
-              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
-            ]}
-          >
-            <View style={styles.detailTopControls}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={record.pinned ? 'Unpin login' : 'Pin login'}
-                onPress={() => onTogglePin(record.id)}
-                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-              >
-                <PushPin
-                  size={17}
-                  weight={record.pinned ? 'fill' : 'regular'}
-                  color={record.pinned ? swatch.accent : colors.icon.default}
+        return (
+          <>
+            {/* Credentials Hero Slab */}
+            <View
+              style={[
+                styles.heroCard,
+                {
+                  backgroundColor: isLight ? swatch.folderLightFront : swatch.folderDarkFront,
+                },
+              ]}
+            >
+              <View style={styles.heroFieldRow}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    {record.handle.trim() ? 'Username / Handle' : 'Email / Phone'}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+                  >
+                    {primaryIdentifier}
+                  </Text>
+                </View>
+                <ActionPill
+                  label="Copy"
+                  copied={copiedFieldLabel === `${record.platform} handle`}
+                  onPress={() => triggerCopy(primaryIdentifier, `${record.platform} handle`)}
                 />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close details"
-                onPress={onClose}
-                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-              >
-                <X size={17} weight="bold" color={colors.icon.default} />
-              </Pressable>
-            </View>
-
-            <View style={styles.detailHeaderBlock}>
-              <View style={styles.titleRow}>
-                <Text style={[typography.title, { color: colors.text.primary }]}>
-                  {record.platform}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Edit ${record.platform}`}
-                  hitSlop={10}
-                  onPress={() => onEdit(record)}
-                  style={styles.inlineEditBtn}
-                >
-                  <PencilSimple size={17} weight="regular" color={colors.icon.default} />
-                </Pressable>
               </View>
 
-              {record.twoFaType !== 'none' ? (
-                <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                  2FA · {getTwoFaLabel(record.twoFaType)}
-                </Text>
-              ) : null}
-            </View>
+              <View style={[styles.heroDivider, { backgroundColor: colors.border.default }]} />
 
-            <ScrollView
-              style={styles.detailScroll}
-              contentContainerStyle={styles.detailBody}
-              showsVerticalScrollIndicator={false}
-            >
-              {/* Credentials Hero Slab */}
-              <View
-                style={[
-                  styles.heroCard,
-                  {
-                    backgroundColor: isLight ? swatch.folderLightFront : swatch.folderDarkFront,
-                  },
-                ]}
-              >
-                <View style={styles.heroFieldRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
-                      {record.handle.trim() ? 'Username / Handle' : 'Email / Phone'}
-                    </Text>
-                    <Text
-                      numberOfLines={2}
-                      style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
-                    >
-                      {primaryIdentifier}
-                    </Text>
-                  </View>
+              <View style={styles.heroFieldRow}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    Password
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[typography.monoSecret, { color: colors.text.primary }]}
+                  >
+                    {passwordRevealed ? record.password : '••••••••••••'}
+                  </Text>
+                </View>
+
+                <View style={styles.actionCluster}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={passwordRevealed ? 'Hide password' : 'Reveal password'}
+                    hitSlop={8}
+                    onPress={() => setPasswordRevealed((prev) => !prev)}
+                    style={[styles.miniCircle, { backgroundColor: pillBg }]}
+                  >
+                    {passwordRevealed ? (
+                      <EyeSlash size={15} weight="regular" color={colors.icon.default} />
+                    ) : (
+                      <Eye size={15} weight="regular" color={colors.icon.default} />
+                    )}
+                  </Pressable>
                   <ActionPill
                     label="Copy"
-                    copied={copiedFieldLabel === `${record.platform} handle`}
-                    onPress={() => triggerCopy(primaryIdentifier, `${record.platform} handle`)}
+                    copied={copiedFieldLabel === `${record.platform} password`}
+                    onPress={() => triggerCopy(record.password, `${record.platform} password`)}
                   />
                 </View>
-
-                <View style={[styles.heroDivider, { backgroundColor: colors.border.default }]} />
-
-                <View style={styles.heroFieldRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
-                      Password
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[typography.monoSecret, { color: colors.text.primary }]}
-                    >
-                      {passwordRevealed ? record.password : '••••••••••••'}
-                    </Text>
-                  </View>
-
-                  <View style={styles.actionCluster}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={passwordRevealed ? 'Hide password' : 'Reveal password'}
-                      hitSlop={8}
-                      onPress={() => setPasswordRevealed((prev) => !prev)}
-                      style={[styles.miniCircle, { backgroundColor: pillBg }]}
-                    >
-                      {passwordRevealed ? (
-                        <EyeSlash size={15} weight="regular" color={colors.icon.default} />
-                      ) : (
-                        <Eye size={15} weight="regular" color={colors.icon.default} />
-                      )}
-                    </Pressable>
-                    <ActionPill
-                      label="Copy"
-                      copied={copiedFieldLabel === `${record.platform} password`}
-                      onPress={() => triggerCopy(record.password, `${record.platform} password`)}
-                    />
-                  </View>
-                </View>
               </View>
+            </View>
 
-              {showSecondaryEmail ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => triggerCopy(record.emailOrPhone, `${record.platform} email`)}
-                  style={[styles.infoRow, { backgroundColor: rowBg }]}
-                >
-                  <View style={styles.infoLeft}>
-                    <EnvelopeSimple size={17} weight="regular" color={colors.icon.default} />
-                    <View style={{ gap: 1, flex: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Email / Phone
-                      </Text>
-                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                        {record.emailOrPhone}
-                      </Text>
+            {mode === 'full' ? (
+              <>
+                {showSecondaryEmail ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => triggerCopy(record.emailOrPhone, `${record.platform} email`)}
+                    style={[styles.infoRow, { backgroundColor: rowBg }]}
+                  >
+                    <View style={styles.infoLeft}>
+                      <EnvelopeSimple size={17} weight="regular" color={colors.icon.default} />
+                      <View style={{ gap: 1, flex: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Email / Phone
+                        </Text>
+                        <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                          {record.emailOrPhone}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                  <Copy size={15} weight="regular" color={colors.text.tertiary} />
-                </Pressable>
-              ) : null}
+                    <Copy size={15} weight="regular" color={colors.text.tertiary} />
+                  </Pressable>
+                ) : null}
 
-              {record.backupCodes.length > 0 ? (
-                <View style={[styles.codesCard, { backgroundColor: rowBg }]}>
-                  <View style={styles.codesHeader}>
-                    <View style={styles.codesTitleLeft}>
-                      <ShieldCheck size={17} weight="regular" color={swatch.accent} />
-                      <Text style={[typography.label, { color: colors.text.primary }]}>
-                        2FA backup codes
-                      </Text>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        · {unusedCount} left
-                      </Text>
+                {record.backupCodes.length > 0 ? (
+                  <View style={[styles.codesCard, { backgroundColor: rowBg }]}>
+                    <View style={styles.codesHeader}>
+                      <View style={styles.codesTitleLeft}>
+                        <ShieldCheck size={17} weight="regular" color={swatch.accent} />
+                        <Text style={[typography.label, { color: colors.text.primary }]}>
+                          2FA backup codes
+                        </Text>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          · {unusedCount} left
+                        </Text>
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        hitSlop={8}
+                        onPress={() => setCodesRevealed((prev) => !prev)}
+                        style={[styles.miniCircle, { backgroundColor: pillBg }]}
+                      >
+                        {codesRevealed ? (
+                          <EyeSlash size={15} weight="regular" color={colors.icon.default} />
+                        ) : (
+                          <Eye size={15} weight="regular" color={colors.icon.default} />
+                        )}
+                      </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      hitSlop={8}
-                      onPress={() => setCodesRevealed((prev) => !prev)}
-                      style={[styles.miniCircle, { backgroundColor: pillBg }]}
-                    >
-                      {codesRevealed ? (
-                        <EyeSlash size={15} weight="regular" color={colors.icon.default} />
-                      ) : (
-                        <Eye size={15} weight="regular" color={colors.icon.default} />
-                      )}
-                    </Pressable>
-                  </View>
 
-                  <View style={{ gap: spacing[2] }}>
-                    {record.backupCodes.map((item) => {
-                      const codeCopied = copiedFieldLabel === `${record.platform} 2FA`;
-                      return (
-                        <View key={item.id} style={styles.codeRow}>
-                          <Pressable
-                            accessibilityRole="checkbox"
-                            accessibilityState={{ checked: item.used }}
-                            accessibilityLabel={`Mark backup code ${item.code} as ${item.used ? 'unused' : 'used'}`}
-                            hitSlop={6}
-                            onPress={() => {
-                              void Haptics.selectionAsync().catch(() => {});
-                              onToggleCodeUsed(record.id, item.id);
-                            }}
-                            style={styles.codeLeftHit}
-                          >
-                            <View
+                    <View style={{ gap: spacing[2] }}>
+                      {record.backupCodes.map((item) => {
+                        const codeCopied = copiedFieldLabel === `${record.platform} 2FA`;
+                        return (
+                          <View key={item.id} style={styles.codeRow}>
+                            <Pressable
+                              accessibilityRole="checkbox"
+                              accessibilityState={{ checked: item.used }}
+                              accessibilityLabel={`Mark backup code ${item.code} as ${item.used ? 'unused' : 'used'}`}
+                              hitSlop={6}
+                              onPress={() => {
+                                void Haptics.selectionAsync().catch(() => {});
+                                onToggleCodeUsed(record.id, item.id);
+                              }}
+                              style={styles.codeLeftHit}
+                            >
+                              <View
+                                style={[
+                                  styles.checkCircle,
+                                  {
+                                    backgroundColor: item.used ? colors.bg.brand : pillBg,
+                                  },
+                                ]}
+                              >
+                                {item.used ? (
+                                  <Check size={12} weight="bold" color={colors.text.onBrand} />
+                                ) : null}
+                              </View>
+                              <Text
+                                style={[
+                                  typography.monoSecret,
+                                  {
+                                    color: item.used ? colors.text.tertiary : colors.text.primary,
+                                    textDecorationLine: item.used ? 'line-through' : 'none',
+                                    opacity: item.used ? 0.65 : 1,
+                                  },
+                                ]}
+                              >
+                                {codesRevealed ? item.code : '••••-••••'}
+                              </Text>
+                            </Pressable>
+
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel="Copy backup code"
+                              hitSlop={8}
+                              onPress={() => triggerCopy(item.code, `${record.platform} 2FA`)}
                               style={[
-                                styles.checkCircle,
-                                {
-                                  backgroundColor: item.used ? colors.bg.brand : pillBg,
-                                },
+                                styles.miniCircle,
+                                { backgroundColor: codeCopied ? colors.status.successBg : pillBg },
                               ]}
                             >
-                              {item.used ? (
-                                <Check size={12} weight="bold" color={colors.text.onBrand} />
-                              ) : null}
-                            </View>
-                            <Text
-                              style={[
-                                typography.monoSecret,
-                                {
-                                  color: item.used ? colors.text.tertiary : colors.text.primary,
-                                  textDecorationLine: item.used ? 'line-through' : 'none',
-                                  opacity: item.used ? 0.65 : 1,
-                                },
-                              ]}
-                            >
-                              {codesRevealed ? item.code : '••••-••••'}
-                            </Text>
-                          </Pressable>
-
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Copy backup code`}
-                            hitSlop={8}
-                            onPress={() => triggerCopy(item.code, `${record.platform} 2FA`)}
-                            style={[
-                              styles.miniCircle,
-                              { backgroundColor: codeCopied ? colors.status.successBg : pillBg },
-                            ]}
-                          >
-                            <Copy size={14} weight="regular" color={colors.icon.default} />
-                          </Pressable>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
-              {record.notes.trim() ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => triggerCopy(record.notes, `${record.platform} note`)}
-                  style={[styles.infoRow, { backgroundColor: rowBg }]}
-                >
-                  <View style={styles.infoLeft}>
-                    <Note size={17} weight="regular" color={colors.icon.default} />
-                    <View style={{ gap: 1, flex: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Notes
-                      </Text>
-                      <Text style={[typography.body, { color: colors.text.primary }]}>
-                        {record.notes}
-                      </Text>
+                              <Copy size={14} weight="regular" color={colors.icon.default} />
+                            </Pressable>
+                          </View>
+                        );
+                      })}
                     </View>
                   </View>
-                  <Copy size={15} weight="regular" color={colors.text.tertiary} />
-                </Pressable>
-              ) : null}
+                ) : null}
 
-              <View style={styles.detailFooter}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (!confirmDelete) {
-                      setConfirmDelete(true);
-                      return;
-                    }
-                    onDelete(record.id);
-                  }}
-                  style={[
-                    styles.deleteBtn,
-                    {
-                      backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
-                    },
-                  ]}
-                >
-                  <Trash size={15} weight="regular" color={colors.text.danger} />
-                  <Text style={[typography.label, { color: colors.text.danger }]}>
-                    {confirmDelete ? 'Tap again to delete' : 'Delete login'}
-                  </Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          </Pressable>
-        </View>
-      </Pressable>
-    </Modal>
+                {record.notes.trim() ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => triggerCopy(record.notes, `${record.platform} note`)}
+                    style={[styles.infoRow, { backgroundColor: rowBg }]}
+                  >
+                    <View style={styles.infoLeft}>
+                      <Note size={17} weight="regular" color={colors.icon.default} />
+                      <View style={{ gap: 1, flex: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Notes
+                        </Text>
+                        <Text style={[typography.body, { color: colors.text.primary }]}>
+                          {record.notes}
+                        </Text>
+                      </View>
+                    </View>
+                    <Copy size={15} weight="regular" color={colors.text.tertiary} />
+                  </Pressable>
+                ) : null}
+
+                <View style={styles.detailFooter}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (!confirmDelete) {
+                        setConfirmDelete(true);
+                        return;
+                      }
+                      onDelete(record.id);
+                    }}
+                    style={[
+                      styles.deleteBtn,
+                      {
+                        backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Trash size={15} weight="regular" color={colors.text.danger} />
+                    <Text style={[typography.label, { color: colors.text.danger }]}>
+                      {confirmDelete ? 'Tap again to delete' : 'Delete login'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+          </>
+        );
+      }}
+    />
   );
 }
 

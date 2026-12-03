@@ -16,13 +16,10 @@ import {
   Check,
   Copy,
   Note,
-  PencilSimple,
-  PushPin,
   Trash,
-  X,
 } from 'phosphor-react-native';
-import { BankFolderArtwork } from '@/components/BankFolderCard';
 import { ActionPill, VaultButton, VaultInput } from '@/components/ui';
+import { VaultDetailModalShell } from '@/components/VaultDetailModalShell';
 import { VaultPhotoField, VaultPhotoSection } from '@/components/VaultPhotoAttachments';
 import { VaultPhotoAttachment } from '@/core/validation/attachments';
 import {
@@ -86,7 +83,7 @@ function IdDetailSheetInner({
   onTogglePin,
   onCopy,
 }: Omit<IdDetailSheetProps, 'record'> & { record: IdRecord }) {
-  const { colors, elevation, resolvedMode } = useTheme();
+  const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -94,289 +91,243 @@ function IdDetailSheetInner({
   const badge = getIdBadge(record);
   const expiryStatus = calculateCardExpiryStatus(record.expiryDate);
 
-  const rowBg = isLight ? colors.bg.subtle : colors.bg.surface;
-
   const triggerCopy = (value: string, label: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onCopy(value, label);
   };
 
+  const fullHintParts: string[] = [];
+  if (record.expiryDate.trim()) {
+    fullHintParts.push(`Exp ${record.expiryDate.trim()}`);
+  }
+  if (record.photos?.length) {
+    fullHintParts.push(`${record.photos.length} ${record.photos.length === 1 ? 'photo' : 'photos'}`);
+  }
+  if (record.issueDate.trim() || record.extraInfo.trim()) {
+    fullHintParts.push('More');
+  }
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[styles.scrim, { backgroundColor: colors.bg.scrim }]} onPress={onClose}>
-        <View style={styles.sheetOuter}>
-          <View style={styles.peekingHeroWrap} pointerEvents="none">
-            <BankFolderArtwork
-              bank={{
-                bankName: record.title,
-                tint: record.tint,
-                pinned: record.pinned,
-                badgeText: badge,
-              }}
-              variant="hero"
-            />
-          </View>
+    <VaultDetailModalShell
+      title={record.title}
+      subtitle={record.issuer.trim() || undefined}
+      artwork={{
+        bankName: record.title,
+        tint: record.tint,
+        pinned: record.pinned,
+        badgeText: badge,
+      }}
+      accentColor={swatch.accent}
+      pinned={record.pinned}
+      pinLabel={record.pinned ? 'Unpin ID' : 'Pin ID'}
+      editLabel={`Edit ${record.title}`}
+      fullDetailsHint={fullHintParts.join(' · ') || undefined}
+      onClose={onClose}
+      onEdit={() => onEdit(record)}
+      onTogglePin={() => onTogglePin(record.id)}
+      renderContent={(mode) => {
+        const rowBg =
+          mode === 'full' ? colors.bg.surface : isLight ? colors.bg.subtle : colors.bg.surface;
 
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.detailSheet,
-              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
-            ]}
-          >
-            <View style={styles.detailTopControls}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={record.pinned ? 'Unpin ID' : 'Pin ID'}
-                onPress={() => onTogglePin(record.id)}
-                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-              >
-                <PushPin
-                  size={17}
-                  weight={record.pinned ? 'fill' : 'regular'}
-                  color={record.pinned ? swatch.accent : colors.icon.default}
+        return (
+          <>
+            <View
+              style={[
+                styles.heroCard,
+                {
+                  backgroundColor: isLight ? swatch.folderLightFront : swatch.folderDarkFront,
+                },
+              ]}
+            >
+              <View style={styles.heroFieldRow}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    ID number
+                  </Text>
+                  <Text style={[styles.heroIdNum, { color: colors.text.primary }]}>
+                    {record.idNumber}
+                  </Text>
+                </View>
+                <ActionPill
+                  label="Copy"
+                  copied={copiedFieldLabel === `${record.title} number`}
+                  onPress={() => triggerCopy(record.idNumber, `${record.title} number`)}
                 />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close details"
-                onPress={onClose}
-                style={[styles.iconCircle, { backgroundColor: colors.bg.subtle }]}
-              >
-                <X size={17} weight="bold" color={colors.icon.default} />
-              </Pressable>
-            </View>
-
-            <View style={styles.detailHeaderBlock}>
-              <View style={styles.titleRow}>
-                <Text style={[typography.title, { color: colors.text.primary }]}>
-                  {record.title}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Edit ${record.title}`}
-                  hitSlop={10}
-                  onPress={() => onEdit(record)}
-                  style={styles.inlineEditBtn}
-                >
-                  <PencilSimple size={17} weight="regular" color={colors.icon.default} />
-                </Pressable>
               </View>
 
-              {record.issuer.trim() ? (
-                <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                  {record.issuer}
-                </Text>
-              ) : null}
-            </View>
+              <View style={[styles.heroDivider, { backgroundColor: colors.border.default }]} />
 
-            <ScrollView
-              style={styles.detailScroll}
-              contentContainerStyle={styles.detailBody}
-              showsVerticalScrollIndicator={false}
-            >
-              <View
-                style={[
-                  styles.heroCard,
-                  {
-                    backgroundColor: isLight ? swatch.folderLightFront : swatch.folderDarkFront,
-                  },
-                ]}
-              >
-                <View style={styles.heroFieldRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
-                      ID number
+              <View style={styles.heroFieldRow}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    Full name
+                  </Text>
+                  {record.fullName.trim() ? (
+                    <Text
+                      numberOfLines={2}
+                      style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
+                    >
+                      {record.fullName}
                     </Text>
-                    <Text style={[styles.heroIdNum, { color: colors.text.primary }]}>
-                      {record.idNumber}
-                    </Text>
-                  </View>
+                  ) : (
+                    <Pressable accessibilityRole="button" onPress={() => onEdit(record)}>
+                      <Text style={[typography.label, { color: colors.text.brand }]}>
+                        Add full name
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+                {record.fullName.trim() ? (
                   <ActionPill
                     label="Copy"
-                    copied={copiedFieldLabel === `${record.title} number`}
-                    onPress={() => triggerCopy(record.idNumber, `${record.title} number`)}
+                    copied={copiedFieldLabel === `${record.title} name`}
+                    onPress={() => triggerCopy(record.fullName, `${record.title} name`)}
                   />
-                </View>
-
-                <View style={[styles.heroDivider, { backgroundColor: colors.border.default }]} />
-
-                <View style={styles.heroFieldRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typography.caption, { color: colors.text.secondary }]}>
-                      Full name
-                    </Text>
-                    {record.fullName.trim() ? (
-                      <Text
-                        numberOfLines={2}
-                        style={[typography.bodyStrong, { color: colors.text.primary, flexShrink: 1 }]}
-                      >
-                        {record.fullName}
-                      </Text>
-                    ) : (
-                      <Pressable accessibilityRole="button" onPress={() => onEdit(record)}>
-                        <Text style={[typography.label, { color: colors.text.brand }]}>
-                          Add full name
-                        </Text>
-                      </Pressable>
-                    )}
-                  </View>
-                  {record.fullName.trim() ? (
-                    <ActionPill
-                      label="Copy"
-                      copied={copiedFieldLabel === `${record.title} name`}
-                      onPress={() => triggerCopy(record.fullName, `${record.title} name`)}
-                    />
-                  ) : null}
-                </View>
+                ) : null}
               </View>
+            </View>
 
-              {record.expiryDate.trim() ? (
-                <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
-                  <View style={styles.infoLeft}>
-                    <CalendarBlank
-                      size={17}
-                      weight="regular"
-                      color={expiryStatus?.urgent ? colors.status.warningInk : colors.icon.default}
-                    />
-                    <View style={{ gap: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Expiry date
-                      </Text>
-                      <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                        {record.expiryDate.trim()}
-                      </Text>
+            {mode === 'full' ? (
+              <>
+                {record.expiryDate.trim() ? (
+                  <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
+                    <View style={styles.infoLeft}>
+                      <CalendarBlank
+                        size={17}
+                        weight="regular"
+                        color={expiryStatus?.urgent ? colors.status.warningInk : colors.icon.default}
+                      />
+                      <View style={{ gap: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Expiry date
+                        </Text>
+                        <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                          {record.expiryDate.trim()}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                  {expiryStatus ? (
-                    <View
-                      style={[
-                        styles.statusPill,
-                        {
-                          backgroundColor: expiryStatus.urgent
-                            ? colors.status.warningBg
-                            : colors.bg.subtle,
-                        },
-                      ]}
-                    >
-                      <Text
+                    {expiryStatus ? (
+                      <View
                         style={[
-                          typography.caption,
+                          styles.statusPill,
                           {
-                            color: expiryStatus.urgent
-                              ? colors.status.warningInk
-                              : colors.text.secondary,
+                            backgroundColor: expiryStatus.urgent
+                              ? colors.status.warningBg
+                              : colors.bg.subtle,
                           },
                         ]}
                       >
-                        {expiryStatus.statusText}
-                      </Text>
+                        <Text
+                          style={[
+                            typography.caption,
+                            {
+                              color: expiryStatus.urgent
+                                ? colors.status.warningInk
+                                : colors.text.secondary,
+                            },
+                          ]}
+                        >
+                          {expiryStatus.statusText}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {record.issueDate.trim() ? (
+                  <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
+                    <View style={styles.infoLeft}>
+                      <CalendarBlank size={17} weight="regular" color={colors.icon.default} />
+                      <View style={{ gap: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Issued
+                        </Text>
+                        <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                          {record.issueDate.trim()}
+                        </Text>
+                      </View>
                     </View>
-                  ) : null}
+                  </View>
+                ) : null}
+
+                {record.issuer.trim() ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => triggerCopy(record.issuer, `${record.title} issuer`)}
+                    style={[styles.infoRow, { backgroundColor: rowBg }]}
+                  >
+                    <View style={styles.infoLeft}>
+                      <Buildings size={17} weight="regular" color={colors.icon.default} />
+                      <View style={{ gap: 1, flex: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Issuer
+                        </Text>
+                        <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                          {record.issuer}
+                        </Text>
+                      </View>
+                    </View>
+                    <Copy size={15} weight="regular" color={colors.text.tertiary} />
+                  </Pressable>
+                ) : null}
+
+                {record.extraInfo.trim() ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => triggerCopy(record.extraInfo, `${record.title} details`)}
+                    style={[styles.infoRow, { backgroundColor: rowBg }]}
+                  >
+                    <View style={styles.infoLeft}>
+                      <Note size={17} weight="regular" color={colors.icon.default} />
+                      <View style={{ gap: 1, flex: 1 }}>
+                        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                          Extra details
+                        </Text>
+                        <Text style={[typography.body, { color: colors.text.primary }]}>
+                          {record.extraInfo}
+                        </Text>
+                      </View>
+                    </View>
+                    <Copy size={15} weight="regular" color={colors.text.tertiary} />
+                  </Pressable>
+                ) : null}
+
+                <VaultPhotoSection
+                  title="ID photos"
+                  recordTitle={record.title}
+                  photos={record.photos ?? []}
+                  accentColor={swatch.accent}
+                />
+
+                <View style={styles.detailFooter}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (!confirmDelete) {
+                        setConfirmDelete(true);
+                        return;
+                      }
+                      onDelete(record.id);
+                    }}
+                    style={[
+                      styles.deleteBtn,
+                      {
+                        backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Trash size={15} weight="regular" color={colors.text.danger} />
+                    <Text style={[typography.label, { color: colors.text.danger }]}>
+                      {confirmDelete ? 'Tap again to delete' : 'Delete ID'}
+                    </Text>
+                  </Pressable>
                 </View>
-              ) : null}
-
-              {record.issueDate.trim() ? (
-                <View style={[styles.infoRow, { backgroundColor: rowBg }]}>
-                  <View style={styles.infoLeft}>
-                    <CalendarBlank size={17} weight="regular" color={colors.icon.default} />
-                    <View style={{ gap: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Issued
-                      </Text>
-                      <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                        {record.issueDate.trim()}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              ) : null}
-
-              {record.issuer.trim() ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => triggerCopy(record.issuer, `${record.title} issuer`)}
-                  style={[styles.infoRow, { backgroundColor: rowBg }]}
-                >
-                  <View style={styles.infoLeft}>
-                    <Buildings size={17} weight="regular" color={colors.icon.default} />
-                    <View style={{ gap: 1, flex: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Issuer
-                      </Text>
-                      <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                        {record.issuer}
-                      </Text>
-                    </View>
-                  </View>
-                  <Copy size={15} weight="regular" color={colors.text.tertiary} />
-                </Pressable>
-              ) : null}
-
-              <VaultPhotoSection
-                title="ID photos"
-                recordTitle={record.title}
-                photos={record.photos ?? []}
-                accentColor={swatch.accent}
-              />
-
-              {record.extraInfo.trim() ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => triggerCopy(record.extraInfo, `${record.title} details`)}
-                  style={[styles.infoRow, { backgroundColor: rowBg }]}
-                >
-                  <View style={styles.infoLeft}>
-                    <Note size={17} weight="regular" color={colors.icon.default} />
-                    <View style={{ gap: 1, flex: 1 }}>
-                      <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                        Extra details
-                      </Text>
-                      <Text style={[typography.body, { color: colors.text.primary }]}>
-                        {record.extraInfo}
-                      </Text>
-                    </View>
-                  </View>
-                  <Copy size={15} weight="regular" color={colors.text.tertiary} />
-                </Pressable>
-              ) : null}
-
-              <VaultPhotoSection
-                title="ID photos"
-                recordTitle={record.title}
-                photos={record.photos ?? []}
-                accentColor={swatch.accent}
-              />
-
-              <View style={styles.detailFooter}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (!confirmDelete) {
-                      setConfirmDelete(true);
-                      return;
-                    }
-                    onDelete(record.id);
-                  }}
-                  style={[
-                    styles.deleteBtn,
-                    {
-                      backgroundColor: confirmDelete ? colors.status.dangerBg : 'transparent',
-                    },
-                  ]}
-                >
-                  <Trash size={15} weight="regular" color={colors.text.danger} />
-                  <Text style={[typography.label, { color: colors.text.danger }]}>
-                    {confirmDelete ? 'Tap again to delete' : 'Delete ID'}
-                  </Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          </Pressable>
-        </View>
-      </Pressable>
-    </Modal>
+              </>
+            ) : null}
+          </>
+        );
+      }}
+    />
   );
 }
 
