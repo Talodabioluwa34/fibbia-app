@@ -51,7 +51,7 @@ function RootShell() {
           pointerEvents="box-none"
           style={[
             styles.toastAnchor,
-            { bottom: Math.max(insets.bottom, spacing[4]) + 72 },
+            { bottom: Math.max(insets.bottom, spacing[4]) + 92 },
           ]}
         >
           <CopyToast

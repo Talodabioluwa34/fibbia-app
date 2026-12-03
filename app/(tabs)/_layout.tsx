@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Bank, IdentificationCard, Key, LockKey } from 'phosphor-react-native';
+import { VaultTabBar } from '@/components/VaultTabBar';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { useTheme } from '@/theme/ThemeContext';
-import { sizes, typography } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -22,18 +22,10 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <VaultTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         animation: 'none',
-        tabBarStyle: {
-          backgroundColor: colors.bg.surface,
-          borderTopColor: colors.border.default,
-          borderTopWidth: 1,
-          minHeight: sizes.tabBar,
-        },
-        tabBarActiveTintColor: colors.text.brand,
-        tabBarInactiveTintColor: colors.text.secondary,
-        tabBarLabelStyle: typography.caption,
       }}
     >
       <Tabs.Screen
@@ -42,9 +34,9 @@ export default function TabsLayout() {
           title: 'Banks',
           tabBarIcon: ({ focused }) => (
             <Bank
-              size={24}
+              size={21}
               weight={focused ? 'fill' : 'regular'}
-              color={focused ? colors.icon.active : colors.icon.default}
+              color={focused ? colors.icon.active : colors.text.tertiary}
             />
           ),
         }}
@@ -55,9 +47,9 @@ export default function TabsLayout() {
           title: 'IDs',
           tabBarIcon: ({ focused }) => (
             <IdentificationCard
-              size={24}
+              size={21}
               weight={focused ? 'fill' : 'regular'}
-              color={focused ? colors.icon.active : colors.icon.default}
+              color={focused ? colors.icon.active : colors.text.tertiary}
             />
           ),
         }}
@@ -68,9 +60,9 @@ export default function TabsLayout() {
           title: 'Logins',
           tabBarIcon: ({ focused }) => (
             <Key
-              size={24}
+              size={21}
               weight={focused ? 'fill' : 'regular'}
-              color={focused ? colors.icon.active : colors.icon.default}
+              color={focused ? colors.icon.active : colors.text.tertiary}
             />
           ),
         }}
@@ -81,9 +73,9 @@ export default function TabsLayout() {
           title: 'Private',
           tabBarIcon: ({ focused }) => (
             <LockKey
-              size={24}
+              size={21}
               weight={focused ? 'fill' : 'regular'}
-              color={focused ? colors.icon.active : colors.icon.default}
+              color={focused ? colors.icon.active : colors.text.tertiary}
             />
           ),
         }}
