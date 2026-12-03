@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { LockKey } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PinSlotRow, ProfileHeaderButton, StatusBanner, TopHeader, VaultButton } from '@/components/ui';
+import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validateDualPins } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
@@ -165,17 +166,13 @@ export default function PrivateTabScreen() {
             </View>
           }
         />
-      <View style={styles.gateBody}>
-        <View style={{ gap: spacing[2] }}>
-          <Text style={[typography.title, { color: colors.text.primary }]}>
-            No hidden photos yet
-          </Text>
-          <Text style={[typography.body, { color: colors.text.secondary }]}>
-            Photos imported here are encrypted on-device and never shown on Banks or Logins.
-          </Text>
-        </View>
-        <VaultButton label="Import photos (Phase 1)" onPress={() => {}} />
-      </View>
+      <VaultEmptyState
+        variant="photos"
+        title="Private space is empty"
+        subtitle="Hidden photos stay encrypted here and never show elsewhere."
+        actionLabel="Import photos"
+        onAction={() => {}}
+      />
     </SafeAreaView>
   );
 }

@@ -16,14 +16,19 @@ export default function SettingsScreen() {
   const {
     hasVault,
     unlocked,
+    banks,
+    ids,
     driveConnected,
     setDriveConnected,
     viewMode,
     setViewMode,
+    clearSampleItems,
+    restoreSampleItems,
     lockVault,
     resetDemoOnboarding,
   } = useVaultPreview();
   const [bioStatus, setBioStatus] = useState<string | null>(null);
+  const hasAnyItems = banks.length > 0 || ids.length > 0;
 
   useEffect(() => {
     if (hasVault && !unlocked) {
@@ -199,6 +204,12 @@ export default function SettingsScreen() {
           label="Test Native Biometrics"
           variant="secondary"
           onPress={() => void testBiometrics()}
+        />
+
+        <VaultButton
+          label={hasAnyItems ? 'Preview empty states (Clear items)' : 'Restore sample Banks & IDs'}
+          variant="secondary"
+          onPress={hasAnyItems ? clearSampleItems : restoreSampleItems}
         />
 
         <VaultButton

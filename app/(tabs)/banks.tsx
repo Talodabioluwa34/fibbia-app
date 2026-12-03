@@ -19,7 +19,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankFolderCard } from '@/components/BankFolderCard';
 import { BankDetailSheet, BankFormSheet } from '@/components/BankSheets';
-import { ActionPill, ProfileHeaderButton, TopHeader, VaultButton } from '@/components/ui';
+import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
+import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import {
   BankDraft,
@@ -204,21 +205,26 @@ export default function BanksTabScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {visibleBanks.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={[typography.title, { color: colors.text.primary, textAlign: 'center' }]}>
-              {banks.length === 0 ? 'No bank accounts yet' : 'No matching banks'}
-            </Text>
-            <Text style={[typography.body, { color: colors.text.secondary, textAlign: 'center' }]}>
-              {banks.length === 0
-                ? 'Tap + to save an account, card, PIN, or due date.'
-                : 'Try another bank name or clear your search.'}
-            </Text>
-            {banks.length === 0 ? (
-              <View style={{ width: 180, marginTop: spacing[2] }}>
-                <VaultButton label="Add bank" onPress={openAddForm} />
-              </View>
-            ) : null}
-          </View>
+          banks.length === 0 ? (
+            <VaultEmptyState
+              variant="folders"
+              title="No banks yet"
+              subtitle="Save an account number or card for fast copying."
+              actionLabel="Add bank"
+              onAction={openAddForm}
+            />
+          ) : (
+            <VaultEmptyState
+              variant="search"
+              title="No matching banks"
+              subtitle="Try another bank name, currency, or clear your search."
+              actionLabel="Clear search"
+              onAction={() => {
+                setQuery('');
+                setSearchOpen(false);
+              }}
+            />
+          )
         ) : viewMode === 'grid' ? (
           <View style={styles.grid}>
             {visibleBanks.map((bank) => (
@@ -293,22 +299,24 @@ export default function BanksTabScreen() {
         )}
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add bank account"
-        onPress={openAddForm}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
-            borderColor: colors.border.brandEdge,
-            borderWidth: isLight ? 1 : 0,
-            transform: [{ scale: pressed ? 0.94 : 1 }],
-          },
-        ]}
-      >
-        <Plus size={24} weight="bold" color={colors.text.onBrand} />
-      </Pressable>
+      {banks.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add bank account"
+          onPress={openAddForm}
+          style={({ pressed }) => [
+            styles.fab,
+            {
+              backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
+              borderColor: colors.border.brandEdge,
+              borderWidth: isLight ? 1 : 0,
+              transform: [{ scale: pressed ? 0.94 : 1 }],
+            },
+          ]}
+        >
+          <Plus size={24} weight="bold" color={colors.text.onBrand} />
+        </Pressable>
+      ) : null}
 
       <BankDetailSheet
         bank={selectedBank}
@@ -382,13 +390,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing[3],
     paddingBottom: 96,
     flexGrow: 1,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing[6],
-    gap: spacing[2],
   },
   grid: {
     flexDirection: 'row',

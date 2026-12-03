@@ -1,12 +1,13 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LockSimple } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProfileHeaderButton, TopHeader, VaultButton } from '@/components/ui';
+import { ProfileHeaderButton, TopHeader } from '@/components/ui';
+import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { useTheme } from '@/theme/ThemeContext';
-import { radius, sizes, spacing, typography } from '@/theme/tokens';
+import { sizes } from '@/theme/tokens';
 
 export default function LoginsTabScreen() {
   const { colors } = useTheme();
@@ -34,23 +35,14 @@ export default function LoginsTabScreen() {
           </View>
         }
       />
-      <View style={styles.body}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
-          ]}
-        >
-          <Text style={[typography.title, { color: colors.text.primary }]}>
-            No social logins saved yet
-          </Text>
-          <Text style={[typography.body, { color: colors.text.secondary }]}>
-            Save handles, passwords, and 2FA backup codes cleanly—no digging through plain text
-            notes.
-          </Text>
-          <VaultButton label="Add social login (Phase 1)" onPress={() => {}} />
-        </View>
-      </View>
+
+      <VaultEmptyState
+        variant="circles"
+        title="No logins yet"
+        subtitle="Save handles, passwords, and 2FA codes out of plain notes."
+        actionLabel="Add login"
+        onAction={() => {}}
+      />
     </SafeAreaView>
   );
 }
@@ -62,12 +54,5 @@ const styles = StyleSheet.create({
     minHeight: sizes.touchMin,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  body: { flex: 1, padding: spacing[4], justifyContent: 'center' },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing[5],
-    gap: spacing[3],
   },
 });

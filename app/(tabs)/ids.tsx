@@ -19,7 +19,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IdFolderCard } from '@/components/BankFolderCard';
 import { IdDetailSheet, IdFormSheet } from '@/components/IdSheets';
-import { ActionPill, ProfileHeaderButton, TopHeader, VaultButton } from '@/components/ui';
+import { ActionPill, ProfileHeaderButton, TopHeader } from '@/components/ui';
+import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { getBankSwatch } from '@/core/validation/banks';
 import {
@@ -204,21 +205,26 @@ export default function IdsTabScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {visibleIds.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={[typography.title, { color: colors.text.primary, textAlign: 'center' }]}>
-              {ids.length === 0 ? 'No IDs saved yet' : 'No matching IDs'}
-            </Text>
-            <Text style={[typography.body, { color: colors.text.secondary, textAlign: 'center' }]}>
-              {ids.length === 0
-                ? 'Save NIN, BVN, driver license, or health IDs for fast form filling.'
-                : 'Try another keyword or clear your search.'}
-            </Text>
-            {ids.length === 0 ? (
-              <View style={{ width: 180, marginTop: spacing[2] }}>
-                <VaultButton label="Add ID" onPress={openAddForm} />
-              </View>
-            ) : null}
-          </View>
+          ids.length === 0 ? (
+            <VaultEmptyState
+              variant="ids"
+              title="No IDs yet"
+              subtitle="Keep NIN, BVN, passport, and health IDs ready for forms."
+              actionLabel="Add ID"
+              onAction={openAddForm}
+            />
+          ) : (
+            <VaultEmptyState
+              variant="search"
+              title="No matching IDs"
+              subtitle="Try another keyword or clear your search."
+              actionLabel="Clear search"
+              onAction={() => {
+                setQuery('');
+                setSearchOpen(false);
+              }}
+            />
+          )
         ) : viewMode === 'grid' ? (
           <View style={styles.grid}>
             {visibleIds.map((item) => (
@@ -289,22 +295,24 @@ export default function IdsTabScreen() {
         )}
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add personal ID"
-        onPress={openAddForm}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
-            borderColor: colors.border.brandEdge,
-            borderWidth: isLight ? 1 : 0,
-            transform: [{ scale: pressed ? 0.94 : 1 }],
-          },
-        ]}
-      >
-        <Plus size={24} weight="bold" color={colors.text.onBrand} />
-      </Pressable>
+      {ids.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add personal ID"
+          onPress={openAddForm}
+          style={({ pressed }) => [
+            styles.fab,
+            {
+              backgroundColor: pressed ? colors.bg.brandPressed : colors.bg.brand,
+              borderColor: colors.border.brandEdge,
+              borderWidth: isLight ? 1 : 0,
+              transform: [{ scale: pressed ? 0.94 : 1 }],
+            },
+          ]}
+        >
+          <Plus size={24} weight="bold" color={colors.text.onBrand} />
+        </Pressable>
+      ) : null}
 
       <IdDetailSheet
         record={selectedRecord}
@@ -378,13 +386,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing[3],
     paddingBottom: 96,
     flexGrow: 1,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing[6],
-    gap: spacing[2],
   },
   grid: {
     flexDirection: 'row',

@@ -89,6 +89,8 @@ interface VaultPreviewState {
   updateId: (id: string, draft: IdDraft) => void;
   deleteId: (id: string) => void;
   togglePinId: (id: string) => void;
+  clearSampleItems: () => void;
+  restoreSampleItems: () => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
   lockVault: () => void;
@@ -199,6 +201,16 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     );
   }, []);
 
+  const clearSampleItems = useCallback(() => {
+    setBanks([]);
+    setIds([]);
+  }, []);
+
+  const restoreSampleItems = useCallback(() => {
+    setBanks(INITIAL_BANKS);
+    setIds(INITIAL_IDS);
+  }, []);
+
   const value = useMemo<VaultPreviewState>(
     () => ({
       hasVault,
@@ -230,6 +242,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       updateId,
       deleteId,
       togglePinId,
+      clearSampleItems,
+      restoreSampleItems,
       completeOnboarding: () => {
         setHasVault(true);
         setUnlocked(true);
@@ -278,6 +292,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       updateId,
       deleteId,
       togglePinId,
+      clearSampleItems,
+      restoreSampleItems,
       clearClipboardNow,
       copySensitiveWithAutoClear,
     ],
