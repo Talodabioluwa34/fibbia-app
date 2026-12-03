@@ -17,7 +17,7 @@ import {
   EyeSlash,
   Info,
   LockSimple,
-  UserCircle,
+  User,
   WarningCircle,
 } from 'phosphor-react-native';
 import { useTheme } from '@/theme/ThemeContext';
@@ -133,10 +133,17 @@ interface TopHeaderProps {
 
 export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
   const { colors } = useTheme();
+  const isTabRoot = !onBack && Boolean(title);
 
   return (
-    <View style={[styles.header, { backgroundColor: colors.bg.canvas }]}>
-      <View style={styles.headerLeft}>
+    <View
+      style={[
+        styles.header,
+        isTabRoot && styles.tabHeader,
+        { backgroundColor: colors.bg.canvas },
+      ]}
+    >
+      <View style={[styles.headerLeft, isTabRoot && styles.tabHeaderLeft]}>
         {onBack ? (
           <Pressable
             onPress={onBack}
@@ -151,10 +158,10 @@ export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
           <Text
             numberOfLines={1}
             style={[
-              typography.section,
+              isTabRoot ? typography.display : typography.title,
               {
                 color: colors.text.primary,
-                marginLeft: onBack ? 0 : spacing[4],
+                marginLeft: onBack ? 0 : isTabRoot ? 0 : spacing[3],
                 flexShrink: 1,
               },
             ]}
@@ -175,7 +182,8 @@ export function ProfileHeaderButton({
   onPress: () => void;
   showBackupDot?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   return (
     <Pressable
       onPress={onPress}
@@ -183,21 +191,26 @@ export function ProfileHeaderButton({
       accessibilityLabel="Profile and settings"
       style={styles.hitTarget48}
     >
-      <View style={{ position: 'relative' }}>
-        <UserCircle size={23} weight="regular" color={colors.icon.default} />
+      <View
+        style={[
+          styles.profileCircle,
+          {
+            backgroundColor: isLight ? colors.bg.subtle : colors.bg.surfaceElevated,
+            borderColor: colors.border.default,
+            borderWidth: isLight ? 1 : 0,
+          },
+        ]}
+      >
+        <User size={17} weight="bold" color={colors.text.primary} />
         {showBackupDot ? (
           <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              width: 8,
-              height: 8,
-              borderRadius: radius.full,
-              backgroundColor: colors.bg.brand,
-              borderWidth: 1.5,
-              borderColor: colors.bg.canvas,
-            }}
+            style={[
+              styles.backupDot,
+              {
+                backgroundColor: colors.bg.brand,
+                borderColor: colors.bg.canvas,
+              },
+            ]}
           />
         ) : null}
       </View>
@@ -585,7 +598,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: spacing[4],
+    paddingRight: spacing[3],
+  },
+  tabHeader: {
+    minHeight: 62,
+    paddingTop: spacing[2],
+    paddingBottom: spacing[1],
   },
   headerLeft: {
     flexDirection: 'row',
@@ -593,9 +611,29 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingLeft: spacing[1],
   },
+  tabHeaderLeft: {
+    paddingLeft: spacing[4],
+  },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  profileCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  backupDot: {
+    position: 'absolute',
+    top: -1,
+    right: -1,
+    width: 9,
+    height: 9,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
   },
   hitTarget48: {
     minWidth: sizes.touchMin,
