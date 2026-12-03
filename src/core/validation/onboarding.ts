@@ -35,13 +35,11 @@ export function validatePassphrasePair(
   };
 
   const passphraseError =
-    len > 0 && len < 10
-      ? 'Use at least 10 characters—four unrelated words work well and are easy to type.'
-      : null;
+    len > 0 && len < 10 ? 'Use at least 10 characters.' : null;
 
   const confirmError =
     confirm.length > 0 && passphrase !== confirm
-      ? "These passphrases don't match. Check both fields."
+      ? "Passphrases don't match."
       : null;
 
   return {
@@ -70,12 +68,12 @@ export function verifySpotCheckWords(
   const firstError =
     firstInput.trim().toLowerCase() === expectedFirst
       ? null
-      : `Word #${firstIndexOneBased} doesn't match your Recovery Key. Check your note or paper copy.`;
+      : `Word ${firstIndexOneBased} doesn't match your key.`;
 
   const secondError =
     secondInput.trim().toLowerCase() === expectedSecond
       ? null
-      : `Word #${secondIndexOneBased} doesn't match your Recovery Key. Check your note or paper copy.`;
+      : `Word ${secondIndexOneBased} doesn't match your key.`;
 
   return {
     ok: firstError === null && secondError === null,
@@ -94,8 +92,7 @@ export function validateDualPins(
   if (mainReady && privReady && mainPin === privatePin) {
     return {
       valid: false,
-      samePinWarning:
-        'Pick a different PIN from Main Vault so unlocking in public never exposes Private Space.',
+      samePinWarning: 'Use a different PIN for Private Space.',
     };
   }
 

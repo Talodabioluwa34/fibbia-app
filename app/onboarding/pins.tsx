@@ -9,12 +9,10 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { LockKey } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   PinSlotRow,
   StatusBanner,
-  StepProgress,
   ToggleSwitch,
   TopHeader,
   VaultButton,
@@ -22,7 +20,7 @@ import {
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validateDualPins } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
-import { radius, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
 
 export default function PinsScreen() {
   const { colors } = useTheme();
@@ -36,7 +34,12 @@ export default function PinsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
-      <TopHeader title="Step 3 of 4" onBack={() => router.back()} />
+      <TopHeader
+        onBack={() => router.back()}
+        rightElement={
+          <Text style={[typography.caption, { color: colors.text.tertiary }]}>3 / 4</Text>
+        }
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -47,62 +50,38 @@ export default function PinsScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <StepProgress step={3} caption="Cryptographic lock boundary" />
-
-          <Text style={[typography.title, { color: colors.text.primary }]}>
-            Set your lock PINs
-          </Text>
-
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
-            ]}
-          >
-            <Text style={[typography.section, { color: colors.text.primary }]}>
-              Main Vault PIN
+          <View style={{ gap: spacing[2] }}>
+            <Text style={[typography.display, { color: colors.text.primary }]}>
+              Set your PINs
             </Text>
-            <Text style={[typography.label, { color: colors.text.secondary }]}>
-              Unlocks Banks and Logins daily.
+            <Text style={[typography.body, { color: colors.text.secondary }]}>
+              Choose two different 6-digit codes.
             </Text>
+          </View>
+
+          <View style={styles.sectionBlock}>
+            <View style={styles.labelRow}>
+              <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>Vault PIN</Text>
+              <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                Banks & logins
+              </Text>
+            </View>
             <PinSlotRow
               value={mainPin}
               onChangeText={setMainPin}
               accessibilityLabel="Main Vault 6-digit PIN"
             />
-
-            <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
-
-            <Pressable
-              onPress={() => setBiometricsEnabled(!biometricsEnabled)}
-              style={styles.toggleRow}
-            >
-              <Text style={[typography.bodyStrong, { color: colors.text.primary, flex: 1 }]}>
-                Unlock with biometrics
-              </Text>
-              <ToggleSwitch
-                value={biometricsEnabled}
-                onValueChange={setBiometricsEnabled}
-                accessibilityLabel="Unlock main vault with biometrics"
-              />
-            </Pressable>
           </View>
 
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
-            ]}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-              <LockKey size={18} weight="fill" color={colors.icon.active} />
-              <Text style={[typography.section, { color: colors.text.primary }]}>
-                Private Space PIN
+          <View style={styles.sectionBlock}>
+            <View style={styles.labelRow}>
+              <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                Private PIN
+              </Text>
+              <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                Hidden photos
               </Text>
             </View>
-            <Text style={[typography.label, { color: colors.text.secondary }]}>
-              Separate lock for hidden photos. Locks the moment you leave.
-            </Text>
             <PinSlotRow
               value={privatePin}
               onChangeText={setPrivatePin}
@@ -114,6 +93,20 @@ export default function PinsScreen() {
           {validation.samePinWarning ? (
             <StatusBanner tone="warning" message={validation.samePinWarning} />
           ) : null}
+
+          <Pressable
+            onPress={() => setBiometricsEnabled(!biometricsEnabled)}
+            style={styles.toggleRow}
+          >
+            <Text style={[typography.body, { color: colors.text.secondary, flex: 1 }]}>
+              Unlock with biometrics
+            </Text>
+            <ToggleSwitch
+              value={biometricsEnabled}
+              onValueChange={setBiometricsEnabled}
+              accessibilityLabel="Unlock main vault with biometrics"
+            />
+          </Pressable>
         </ScrollView>
 
         <View style={styles.ctaBar}>
@@ -134,19 +127,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[3],
+    paddingTop: spacing[2],
     paddingBottom: spacing[6],
+    gap: spacing[6],
+  },
+  sectionBlock: {
     gap: spacing[3],
   },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing[4],
-    gap: spacing[3],
-  },
-  divider: {
-    height: 1,
-    width: '100%',
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
   toggleRow: {
     flexDirection: 'row',

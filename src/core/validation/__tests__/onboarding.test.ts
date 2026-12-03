@@ -10,11 +10,11 @@ describe('Fibbia onboarding domain guards', () => {
   it('enforces minimum 10-character passphrase and matching confirm field', () => {
     const shortRes = validatePassphrasePair('abc123', 'abc123');
     expect(shortRes.valid).toBe(false);
-    expect(shortRes.passphraseError).toContain('at least 10 characters');
+    expect(shortRes.passphraseError).toBe('Use at least 10 characters.');
 
     const mismatchRes = validatePassphrasePair('harbor-velvet-canyon', 'wrong-phrase');
     expect(mismatchRes.valid).toBe(false);
-    expect(mismatchRes.confirmError).toContain("don't match");
+    expect(mismatchRes.confirmError).toBe("Passphrases don't match.");
 
     const okRes = validatePassphrasePair('harbor-velvet-canyon', 'harbor-velvet-canyon');
     expect(okRes.valid).toBe(true);
@@ -29,7 +29,7 @@ describe('Fibbia onboarding domain guards', () => {
 
     const fail = verifySpotCheckWords(words, 4, 'canion', 19, 'prism');
     expect(fail.ok).toBe(false);
-    expect(fail.firstError).toContain('Word #4');
+    expect(fail.firstError).toBe("Word 4 doesn't match your key.");
     expect(fail.secondError).toBeNull();
 
     const pass = verifySpotCheckWords(words, 4, 'Canyon ', 19, ' prism');
@@ -41,7 +41,7 @@ describe('Fibbia onboarding domain guards', () => {
   it('rejects identical 6-digit Main Vault PIN and Private Space PIN', () => {
     const same = validateDualPins('482910', '482910');
     expect(same.valid).toBe(false);
-    expect(same.samePinWarning).toContain('Pick a different PIN from Main Vault');
+    expect(same.samePinWarning).toBe('Use a different PIN for Private Space.');
 
     const distinct = validateDualPins('482910', '910482');
     expect(distinct.valid).toBe(true);

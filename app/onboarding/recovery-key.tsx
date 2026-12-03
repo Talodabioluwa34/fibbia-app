@@ -9,14 +9,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionPill, StepProgress, TopHeader, VaultButton, VaultInput } from '@/components/ui';
+import { ActionPill, TopHeader, VaultButton, VaultInput } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { verifySpotCheckWords } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 
 export default function RecoveryKeyScreen() {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   const router = useRouter();
   const { recoveryWords, copySensitiveWithAutoClear, clipboardToast } = useVaultPreview();
 
@@ -45,32 +46,38 @@ export default function RecoveryKeyScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
-      <TopHeader title="Step 2 of 4" onBack={() => router.back()} />
+      <TopHeader
+        onBack={() => router.back()}
+        rightElement={
+          <Text style={[typography.caption, { color: colors.text.tertiary }]}>2 / 4</Text>
+        }
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <StepProgress step={2} caption="Mandatory recovery gate" />
-
-        <View style={{ gap: spacing[1] }}>
-          <Text style={[typography.title, { color: colors.text.primary }]}>
-            Write down your Recovery Key
+        <View style={{ gap: spacing[2] }}>
+          <Text style={[typography.display, { color: colors.text.primary }]}>
+            Save your recovery key
           </Text>
-          <Text style={[typography.label, { color: colors.text.secondary }]}>
-            If you lose this phone or forget your passphrase, this 24-word key is the only way back
-            in. Keep it offline.
+          <Text style={[typography.body, { color: colors.text.secondary }]}>
+            You need these 24 words if you lose this phone. Keep them offline.
           </Text>
         </View>
 
         <View
           style={[
             styles.gridCard,
-            { backgroundColor: colors.bg.surface, borderColor: colors.border.default },
+            {
+              backgroundColor: colors.bg.surface,
+              borderColor: colors.border.default,
+              borderWidth: isLight ? 1 : 0,
+            },
           ]}
         >
           <View style={styles.col}>
             {leftCol.map((w, idx) => (
               <View key={idx} style={styles.wordRow}>
-                <Text style={[typography.caption, { color: colors.text.secondary, width: 24 }]}>
-                  {String(idx + 1).padStart(2, '0')}.
+                <Text style={[typography.caption, { color: colors.text.tertiary, width: 22 }]}>
+                  {idx + 1}
                 </Text>
                 <Text style={[typography.monoSecret, { color: colors.text.primary }]}>{w}</Text>
               </View>
@@ -79,8 +86,8 @@ export default function RecoveryKeyScreen() {
           <View style={styles.col}>
             {rightCol.map((w, idx) => (
               <View key={idx + 12} style={styles.wordRow}>
-                <Text style={[typography.caption, { color: colors.text.secondary, width: 24 }]}>
-                  {String(idx + 13).padStart(2, '0')}.
+                <Text style={[typography.caption, { color: colors.text.tertiary, width: 22 }]}>
+                  {idx + 13}
                 </Text>
                 <Text style={[typography.monoSecret, { color: colors.text.primary }]}>{w}</Text>
               </View>
@@ -90,21 +97,15 @@ export default function RecoveryKeyScreen() {
 
         <View style={styles.copyRow}>
           <ActionPill
-            label="Copy recovery key"
+            label="Copy words"
             copied={clipboardToast?.startsWith('Recovery key') ?? false}
             onPress={handleCopy}
           />
-          <Text style={[typography.caption, { color: colors.text.secondary, flex: 1 }]}>
-            Auto-clears clipboard in 30s
-          </Text>
         </View>
       </ScrollView>
 
       <View style={styles.ctaBar}>
-        <VaultButton
-          label="I saved it — verify now"
-          onPress={() => setSheetOpen(true)}
-        />
+        <VaultButton label="I saved it" onPress={() => setSheetOpen(true)} />
       </View>
 
       <Modal visible={sheetOpen} transparent animationType="fade" onRequestClose={() => setSheetOpen(false)}>
@@ -114,16 +115,15 @@ export default function RecoveryKeyScreen() {
               styles.sheet,
               {
                 backgroundColor: colors.bg.surfaceElevated,
-                borderColor: colors.border.strong,
               },
             ]}
           >
             <View style={styles.grabberWrap}>
               <View style={[styles.grabber, { backgroundColor: colors.border.strong }]} />
             </View>
-            <View style={[styles.sheetHeader, { borderBottomColor: colors.border.default }]}>
-              <Text style={[typography.section, { color: colors.text.primary, flex: 1 }]}>
-                Confirm two words from your key
+            <View style={styles.sheetHeader}>
+              <Text style={[typography.title, { color: colors.text.primary, flex: 1 }]}>
+                Confirm two words
               </Text>
               <Pressable
                 onPress={() => setSheetOpen(false)}
@@ -135,14 +135,11 @@ export default function RecoveryKeyScreen() {
             </View>
 
             <View style={styles.sheetBody}>
-              <Text style={[typography.body, { color: colors.text.secondary }]}>
-                Prove your offline copy matches before creating your vault.
-              </Text>
               <VaultInput
-                label="Word #4"
+                label="Word 4"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="Enter word #4"
+                placeholder="Type word 4"
                 value={word4Input}
                 onChangeText={(txt) => {
                   setWord4Input(txt);
@@ -151,10 +148,10 @@ export default function RecoveryKeyScreen() {
                 error={word4Err}
               />
               <VaultInput
-                label="Word #19"
+                label="Word 19"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder="Enter word #19"
+                placeholder="Type word 19"
                 value={word19Input}
                 onChangeText={(txt) => {
                   setWord19Input(txt);
@@ -163,7 +160,7 @@ export default function RecoveryKeyScreen() {
                 error={word19Err}
               />
               <VaultButton
-                label="Confirm & continue"
+                label="Confirm"
                 disabled={!word4Input.trim() || !word19Input.trim()}
                 onPress={handleConfirmSpotCheck}
               />
@@ -181,20 +178,19 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[3],
+    paddingTop: spacing[2],
     paddingBottom: spacing[6],
-    gap: spacing[3],
+    gap: spacing[4],
   },
   gridCard: {
     borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing[3],
+    padding: spacing[4],
     flexDirection: 'row',
     gap: spacing[4],
   },
   col: {
     flex: 1,
-    gap: spacing[1],
+    gap: spacing[2],
   },
   wordRow: {
     flexDirection: 'row',
@@ -204,7 +200,6 @@ const styles = StyleSheet.create({
   copyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[3],
   },
   ctaBar: {
     paddingHorizontal: spacing[4],
@@ -217,13 +212,10 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
   },
   grabberWrap: {
     alignItems: 'center',
-    paddingTop: spacing[2],
+    paddingTop: spacing[3],
   },
   grabber: {
     width: 36,
@@ -231,11 +223,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   sheetHeader: {
-    minHeight: 56,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing[4],
-    borderBottomWidth: 1,
+    paddingTop: spacing[2],
   },
   cancelHit: {
     minWidth: sizes.touchMin,
@@ -244,7 +236,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetBody: {
-    padding: spacing[4],
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[3],
     paddingBottom: spacing[8],
     gap: spacing[4],
   },

@@ -41,7 +41,8 @@ export function VaultButton({
   loading = false,
   accessibilityLabel,
 }: VaultButtonProps) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   const isDisabled = disabled || loading;
 
   return (
@@ -59,30 +60,37 @@ export function VaultButton({
               : colors.bg.brand
             : variant === 'secondary'
               ? pressed
-                ? colors.bg.subtle
-                : colors.bg.surface
+                ? colors.bg.surfaceElevated
+                : isLight
+                  ? colors.bg.surface
+                  : colors.bg.subtle
               : variant === 'danger'
                 ? colors.status.dangerBg
                 : pressed
                   ? colors.bg.subtle
                   : 'transparent';
 
+        const borderWidth =
+          variant === 'primary' && isLight
+            ? 1
+            : variant === 'secondary' && isLight
+              ? 1
+              : 0;
+
         const borderColor =
           variant === 'primary'
             ? colors.border.brandEdge
             : variant === 'secondary'
-              ? colors.border.strong
-              : variant === 'danger'
-                ? colors.status.dangerInk
-                : 'transparent';
+              ? colors.border.default
+              : 'transparent';
 
         return [
           styles.buttonBase,
           {
             backgroundColor: bg,
             borderColor,
-            borderWidth: variant === 'ghost' ? 0 : 1,
-            opacity: isDisabled ? 0.45 : pressed ? 0.96 : 1,
+            borderWidth,
+            opacity: isDisabled ? 0.42 : pressed ? 0.96 : 1,
             transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
           },
         ];
@@ -117,7 +125,7 @@ export function VaultButton({
 }
 
 interface TopHeaderProps {
-  title: string;
+  title?: string;
   onBack?: () => void;
   rightElement?: React.ReactNode;
 }
@@ -126,15 +134,7 @@ export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
   const { colors } = useTheme();
 
   return (
-    <View
-      style={[
-        styles.header,
-        {
-          backgroundColor: colors.bg.canvas,
-          borderBottomColor: colors.border.default,
-        },
-      ]}
-    >
+    <View style={[styles.header, { backgroundColor: colors.bg.canvas }]}>
       <View style={styles.headerLeft}>
         {onBack ? (
           <Pressable
@@ -143,22 +143,24 @@ export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
             accessibilityLabel="Go back"
             style={styles.hitTarget48}
           >
-            <ArrowLeft size={24} weight="regular" color={colors.icon.default} />
+            <ArrowLeft size={22} weight="regular" color={colors.text.primary} />
           </Pressable>
         ) : null}
-        <Text
-          numberOfLines={1}
-          style={[
-            typography.section,
-            {
-              color: colors.text.primary,
-              marginLeft: onBack ? 0 : spacing[4],
-              flexShrink: 1,
-            },
-          ]}
-        >
-          {title}
-        </Text>
+        {title ? (
+          <Text
+            numberOfLines={1}
+            style={[
+              typography.section,
+              {
+                color: colors.text.primary,
+                marginLeft: onBack ? 0 : spacing[4],
+                flexShrink: 1,
+              },
+            ]}
+          >
+            {title}
+          </Text>
+        ) : null}
       </View>
       {rightElement ? <View style={styles.headerRight}>{rightElement}</View> : null}
     </View>
@@ -176,24 +178,9 @@ export function StepProgress({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ gap: spacing[2], width: '100%' }}>
-      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        {Array.from({ length: total }, (_, idx) => (
-          <View
-            key={idx}
-            style={{
-              flex: 1,
-              height: 3,
-              borderRadius: radius.full,
-              backgroundColor: idx + 1 <= step ? colors.bg.brand : colors.bg.subtle,
-            }}
-          />
-        ))}
-      </View>
-      <Text style={[typography.caption, { color: colors.text.secondary }]}>
-        {caption ?? `Step ${step} of ${total}`}
-      </Text>
-    </View>
+    <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+      {caption ?? `${step} / ${total}`}
+    </Text>
   );
 }
 
@@ -210,15 +197,17 @@ export function VaultInput({
   style,
   ...rest
 }: VaultInputProps) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(!secret);
 
+  const showBorder = Boolean(error) || focused || isLight;
   const borderColor = error
     ? colors.status.dangerInk
     : focused
       ? colors.border.focus
-      : colors.border.input;
+      : colors.border.default;
 
   return (
     <View style={{ gap: spacing[2], width: '100%' }}>
@@ -227,9 +216,9 @@ export function VaultInput({
         style={[
           styles.inputBox,
           {
-            backgroundColor: colors.bg.surface,
+            backgroundColor: focused && !isLight ? colors.bg.surfaceElevated : colors.bg.surface,
             borderColor,
-            borderWidth: focused || error ? 1.5 : 1,
+            borderWidth: error || focused ? 1.5 : showBorder ? 1 : 0,
           },
         ]}
       >
@@ -298,7 +287,6 @@ export function ActionPill({
         styles.pill,
         {
           backgroundColor: copied ? colors.status.successBg : colors.bg.subtle,
-          borderColor: copied ? colors.status.successInk : colors.border.default,
           opacity: pressed ? 0.85 : 1,
         },
       ]}
@@ -331,7 +319,8 @@ export function ToggleSwitch({
   locked?: boolean;
   accessibilityLabel: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   return (
     <Pressable
       disabled={locked}
@@ -346,7 +335,8 @@ export function ToggleSwitch({
           styles.switchTrack,
           {
             backgroundColor: value ? colors.bg.brand : colors.bg.subtle,
-            borderColor: value ? colors.border.brandEdge : colors.border.strong,
+            borderWidth: isLight ? 1 : 0,
+            borderColor: value ? colors.border.brandEdge : colors.border.default,
             opacity: locked ? 0.72 : 1,
           },
         ]}
@@ -405,13 +395,8 @@ export function StatusBanner({
   const IconComp = map.Icon;
 
   return (
-    <View
-      style={[
-        styles.banner,
-        { backgroundColor: map.bg, borderColor: map.ink },
-      ]}
-    >
-      <IconComp size={20} weight="fill" color={map.ink} />
+    <View style={[styles.banner, { backgroundColor: map.bg }]}>
+      <IconComp size={18} weight="fill" color={map.ink} />
       <Text style={[typography.label, { flex: 1, color: map.ink }]}>{message}</Text>
       {actionLabel && onAction ? (
         <Pressable
@@ -445,13 +430,13 @@ export function CopyToast({
         styles.toast,
         {
           backgroundColor: colors.bg.surfaceElevated,
-          borderColor: colors.border.strong,
+          borderColor: colors.border.default,
         },
       ]}
     >
       <CheckCircle size={18} weight="fill" color={colors.status.successInk} />
       <Text style={[typography.caption, { color: colors.text.primary, flexShrink: 1 }]}>
-        {message} · Clears in {secondsLeft}s
+        {message} · {secondsLeft}s
       </Text>
       <Pressable
         onPress={onClearNow}
@@ -459,7 +444,7 @@ export function CopyToast({
         accessibilityLabel="Clear clipboard now"
         style={{ paddingHorizontal: spacing[2], minHeight: 36, justifyContent: 'center' }}
       >
-        <Text style={[typography.caption, { color: colors.text.brand }]}>Clear now</Text>
+        <Text style={[typography.caption, { color: colors.text.brand }]}>Clear</Text>
       </Pressable>
     </View>
   );
@@ -476,7 +461,8 @@ export function PinSlotRow({
   onChangeText?: (next: string) => void;
   accessibilityLabel?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isLight = resolvedMode === 'light';
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
@@ -491,13 +477,14 @@ export function PinSlotRow({
             style={[
               styles.pinBox,
               {
-                backgroundColor: colors.bg.canvas,
+                backgroundColor:
+                  isCurrent && !isLight ? colors.bg.surfaceElevated : colors.bg.surface,
                 borderColor: error
                   ? colors.status.warningInk
                   : isCurrent
                     ? colors.border.focus
-                    : colors.border.input,
-                borderWidth: error || isCurrent ? 1.5 : 1,
+                    : colors.border.default,
+                borderWidth: error || isCurrent ? 1.5 : isLight ? 1 : 0,
               },
             ]}
           >
@@ -557,11 +544,10 @@ const styles = StyleSheet.create({
   header: {
     minHeight: sizes.rowMin,
     width: '100%',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: spacing[2],
+    paddingRight: spacing[4],
   },
   headerLeft: {
     flexDirection: 'row',
@@ -580,7 +566,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputBox: {
-    minHeight: sizes.input,
+    minHeight: 50,
     borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -588,7 +574,6 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: 40,
     borderRadius: radius.sm,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
@@ -598,8 +583,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 30,
     borderRadius: radius.full,
-    borderWidth: 1,
-    padding: 2,
+    padding: 3,
     justifyContent: 'center',
   },
   switchThumb: {
@@ -612,7 +596,6 @@ const styles = StyleSheet.create({
   banner: {
     width: '100%',
     borderRadius: radius.md,
-    borderWidth: 1,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     flexDirection: 'row',
@@ -631,7 +614,7 @@ const styles = StyleSheet.create({
   },
   pinBox: {
     flex: 1,
-    height: 46,
+    height: 48,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
