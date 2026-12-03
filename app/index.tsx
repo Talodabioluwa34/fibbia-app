@@ -8,15 +8,19 @@ import { radius, spacing, typography } from '@/theme/tokens';
 
 export default function SplashRouteScreen() {
   const { colors } = useTheme();
-  const { hasVault } = useVaultPreview();
+  const { hasVault, unlocked } = useVaultPreview();
   const router = useRouter();
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.replace(hasVault ? '/(tabs)/banks' : '/onboarding/welcome');
+      if (!hasVault) {
+        router.replace('/onboarding/welcome');
+        return;
+      }
+      router.replace(unlocked ? '/(tabs)/banks' : '/lock');
     }, 1100);
     return () => clearTimeout(timer);
-  }, [hasVault, router]);
+  }, [hasVault, unlocked, router]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>

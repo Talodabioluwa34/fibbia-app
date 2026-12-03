@@ -51,6 +51,7 @@ export default function RestoreVaultScreen() {
   const {
     biometricsEnabled,
     setBiometricsEnabled,
+    setMasterPassphrase,
     setVaultPin,
     setDriveConnected,
     completeOnboarding,
@@ -134,6 +135,7 @@ export default function RestoreVaultScreen() {
     }
 
     setUnlockError(null);
+    setMasterPassphrase(unlockMode === 'passphrase' ? passphraseInput : null);
     setDecrypting(true);
     decryptTimerRef.current = setTimeout(() => {
       setDecrypting(false);

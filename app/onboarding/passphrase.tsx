@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TopHeader, VaultButton, VaultInput } from '@/components/ui';
+import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validatePassphrasePair } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography } from '@/theme/tokens';
@@ -10,6 +11,7 @@ import { spacing, typography } from '@/theme/tokens';
 export default function PassphraseScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+  const { setMasterPassphrase } = useVaultPreview();
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
 
@@ -71,7 +73,10 @@ export default function PassphraseScreen() {
           <VaultButton
             label="Continue"
             disabled={!result.valid}
-            onPress={() => router.push('/onboarding/recovery-key')}
+            onPress={() => {
+              setMasterPassphrase(passphrase);
+              router.push('/onboarding/recovery-key');
+            }}
           />
         </View>
       </KeyboardAvoidingView>

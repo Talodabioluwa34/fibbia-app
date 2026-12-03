@@ -1,11 +1,24 @@
-import React from 'react';
-import { Tabs } from 'expo-router';
+import React, { useEffect } from 'react';
+import { Tabs, useRouter } from 'expo-router';
 import { Bank, Key, LockKey, ShieldCheck } from 'phosphor-react-native';
+import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { sizes, typography } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { hasVault, unlocked } = useVaultPreview();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (hasVault && !unlocked) {
+      router.replace('/lock');
+    }
+  }, [hasVault, unlocked, router]);
+
+  if (hasVault && !unlocked) {
+    return null;
+  }
 
   return (
     <Tabs

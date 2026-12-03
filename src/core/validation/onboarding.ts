@@ -158,3 +158,51 @@ export function validateRestoreUnlock(
     error: null,
   };
 }
+
+export const MAX_PIN_ATTEMPTS = 5;
+export const PIN_COOLDOWN_SECONDS = 30;
+
+export function verifyVaultPinAttempt(
+  expectedPin: string | null,
+  enteredPin: string,
+  failedCount: number,
+): { unlocked: boolean; nextFailedCount: number; cooldownSeconds: number; error: string | null } {
+  if (expectedPin && enteredPin === expectedPin) {
+    return { unlocked: true, nextFailedCount: 0, cooldownSeconds: 0, error: null };
+  }
+
+  const next = failedCount + 1;
+  if (next >= MAX_PIN_ATTEMPTS) {
+    return {
+      unlocked: false,
+      nextFailedCount: 0,
+      cooldownSeconds: PIN_COOLDOWN_SECONDS,
+      error: `Too many wrong PINs. Wait ${PIN_COOLDOWN_SECONDS}s or use passphrase.`,
+    };
+  }
+
+  const remaining = MAX_PIN_ATTEMPTS - next;
+  return {
+    unlocked: false,
+    nextFailedCount: next,
+    cooldownSeconds: 0,
+    error: remaining <= 2 ? `Wrong PIN · ${remaining} left` : 'Wrong PIN',
+  };
+}
+
+export function verifyLockPassphrase(
+  storedPassphrase: string | null,
+  entered: string,
+): { valid: boolean; error: string | null } {
+  if (storedPassphrase !== null) {
+    if (entered === storedPassphrase) {
+      return { valid: true, error: null };
+    }
+    return { valid: false, error: "Passphrase doesn't match." };
+  }
+
+  if (entered.trim().length >= 10) {
+    return { valid: true, error: null };
+  }
+  return { valid: false, error: 'Use at least 10 characters.' };
+}

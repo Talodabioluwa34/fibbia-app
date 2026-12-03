@@ -11,7 +11,7 @@ import { ColorModePreference, radius, sizes, spacing, typography } from '@/theme
 export default function SettingsTabScreen() {
   const { colors, preference, setPreference } = useTheme();
   const router = useRouter();
-  const { resetDemoOnboarding } = useVaultPreview();
+  const { lockVault, resetDemoOnboarding } = useVaultPreview();
   const [bioStatus, setBioStatus] = useState<string | null>(null);
 
   const testBiometrics = async () => {
@@ -107,6 +107,12 @@ export default function SettingsTabScreen() {
         </View>
 
         {bioStatus ? <StatusBanner tone="info" message={bioStatus} /> : null}
+
+        <VaultButton
+          label="Lock vault now"
+          variant="primary"
+          onPress={lockVault}
+        />
 
         <VaultButton
           label="Test Native Biometrics"

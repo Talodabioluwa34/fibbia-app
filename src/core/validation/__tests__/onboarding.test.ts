@@ -1,11 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   generateDemoRecoveryWords,
+  PIN_COOLDOWN_SECONDS,
   validateDualPins,
   validatePassphrasePair,
   validateRestoreUnlock,
   validateSinglePin,
+  verifyLockPassphrase,
   verifySpotCheckWords,
+  verifyVaultPinAttempt,
 } from '../onboarding';
 
 describe('Fibbia onboarding domain guards', () => {
@@ -79,5 +82,31 @@ describe('Fibbia onboarding domain guards', () => {
     expect(okWords.valid).toBe(true);
     expect(okWords.normalizedWords).toHaveLength(12);
     expect(okWords.error).toBeNull();
+  });
+
+  it('tracks failed PIN attempts, cooldown, and passphrase unlock escape', () => {
+    const firstFail = verifyVaultPinAttempt('482910', '111111', 0);
+    expect(firstFail.unlocked).toBe(false);
+    expect(firstFail.nextFailedCount).toBe(1);
+    expect(firstFail.cooldownSeconds).toBe(0);
+    expect(firstFail.error).toBe('Wrong PIN');
+
+    const fifthFail = verifyVaultPinAttempt('482910', '111111', 4);
+    expect(fifthFail.unlocked).toBe(false);
+    expect(fifthFail.nextFailedCount).toBe(0);
+    expect(fifthFail.cooldownSeconds).toBe(PIN_COOLDOWN_SECONDS);
+
+    const okPin = verifyVaultPinAttempt('482910', '482910', 3);
+    expect(okPin.unlocked).toBe(true);
+    expect(okPin.nextFailedCount).toBe(0);
+    expect(okPin.error).toBeNull();
+
+    const wrongPass = verifyLockPassphrase('harbor-velvet-canyon', 'wrong-phrase');
+    expect(wrongPass.valid).toBe(false);
+    expect(wrongPass.error).toBe("Passphrase doesn't match.");
+
+    const okPass = verifyLockPassphrase('harbor-velvet-canyon', 'harbor-velvet-canyon');
+    expect(okPass.valid).toBe(true);
+    expect(okPass.error).toBeNull();
   });
 });

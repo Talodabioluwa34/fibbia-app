@@ -5,6 +5,7 @@ import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 interface VaultPreviewState {
   hasVault: boolean;
   unlocked: boolean;
+  masterPassphrase: string | null;
   vaultPin: string | null;
   privatePin: string | null;
   privateUnlocked: boolean;
@@ -14,6 +15,7 @@ interface VaultPreviewState {
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setBiometricsEnabled: (enabled: boolean) => void;
+  setMasterPassphrase: (passphrase: string | null) => void;
   setVaultPin: (pin: string) => void;
   setPrivatePin: (pin: string) => void;
   setPrivateUnlocked: (unlocked: boolean) => void;
@@ -31,6 +33,7 @@ const VaultPreviewContext = createContext<VaultPreviewState | null>(null);
 export function VaultPreviewProvider({ children }: { children: React.ReactNode }) {
   const [hasVault, setHasVault] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [masterPassphrase, setMasterPassphrase] = useState<string | null>(null);
   const [vaultPin, setVaultPin] = useState<string | null>(null);
   const [privatePin, setPrivatePin] = useState<string | null>(null);
   const [privateUnlocked, setPrivateUnlocked] = useState(false);
@@ -82,6 +85,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     () => ({
       hasVault,
       unlocked,
+      masterPassphrase,
       vaultPin,
       privatePin,
       privateUnlocked,
@@ -91,6 +95,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       clipboardToast,
       clipboardSecondsLeft,
       setBiometricsEnabled,
+      setMasterPassphrase,
       setVaultPin,
       setPrivatePin,
       setPrivateUnlocked,
@@ -102,6 +107,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       resetDemoOnboarding: () => {
         setHasVault(false);
         setUnlocked(false);
+        setMasterPassphrase(null);
         setVaultPin(null);
         setPrivatePin(null);
         setPrivateUnlocked(false);
@@ -119,6 +125,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     [
       hasVault,
       unlocked,
+      masterPassphrase,
       vaultPin,
       privatePin,
       privateUnlocked,
