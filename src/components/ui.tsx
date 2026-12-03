@@ -17,6 +17,7 @@ import {
   EyeSlash,
   Info,
   LockSimple,
+  UserCircle,
   WarningCircle,
 } from 'phosphor-react-native';
 import { useTheme } from '@/theme/ThemeContext';
@@ -164,6 +165,43 @@ export function TopHeader({ title, onBack, rightElement }: TopHeaderProps) {
       </View>
       {rightElement ? <View style={styles.headerRight}>{rightElement}</View> : null}
     </View>
+  );
+}
+
+export function ProfileHeaderButton({
+  onPress,
+  showBackupDot = false,
+}: {
+  onPress: () => void;
+  showBackupDot?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Profile and settings"
+      style={styles.hitTarget48}
+    >
+      <View style={{ position: 'relative' }}>
+        <UserCircle size={23} weight="regular" color={colors.icon.default} />
+        {showBackupDot ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              width: 8,
+              height: 8,
+              borderRadius: radius.full,
+              backgroundColor: colors.bg.brand,
+              borderWidth: 1.5,
+              borderColor: colors.bg.canvas,
+            }}
+          />
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 

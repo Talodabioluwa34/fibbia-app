@@ -57,6 +57,8 @@ const INITIAL_IDS: IdRecord[] = [
   },
 ];
 
+export type FolderViewMode = 'grid' | 'list';
+
 interface VaultPreviewState {
   hasVault: boolean;
   unlocked: boolean;
@@ -67,6 +69,7 @@ interface VaultPreviewState {
   recoveryWords: string[];
   biometricsEnabled: boolean;
   driveConnected: boolean;
+  viewMode: FolderViewMode;
   banks: BankRecord[];
   ids: IdRecord[];
   clipboardToast: string | null;
@@ -77,6 +80,7 @@ interface VaultPreviewState {
   setPrivatePin: (pin: string) => void;
   setPrivateUnlocked: (unlocked: boolean) => void;
   setDriveConnected: (connected: boolean) => void;
+  setViewMode: (mode: FolderViewMode) => void;
   addBank: (draft: BankDraft) => void;
   updateBank: (id: string, draft: BankDraft) => void;
   deleteBank: (id: string) => void;
@@ -107,6 +111,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [driveConnected, setDriveConnected] = useState(false);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
+  const [viewMode, setViewMode] = useState<FolderViewMode>('grid');
 
   const [clipboardToast, setClipboardToast] = useState<string | null>(null);
   const [clipboardSecondsLeft, setClipboardSecondsLeft] = useState(0);
@@ -205,6 +210,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       recoveryWords,
       biometricsEnabled,
       driveConnected,
+      viewMode,
       banks,
       ids,
       clipboardToast,
@@ -215,6 +221,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       setPrivatePin,
       setPrivateUnlocked,
       setDriveConnected,
+      setViewMode,
       addBank,
       updateBank,
       deleteBank,
@@ -235,6 +242,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setPrivatePin(null);
         setPrivateUnlocked(false);
         setDriveConnected(false);
+        setViewMode('grid');
         setBanks(INITIAL_BANKS);
         setIds(INITIAL_IDS);
       },
@@ -257,6 +265,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       recoveryWords,
       biometricsEnabled,
       driveConnected,
+      viewMode,
       banks,
       ids,
       clipboardToast,

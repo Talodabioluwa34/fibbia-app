@@ -1,20 +1,22 @@
 import React, { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LockKey } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PinSlotRow, StatusBanner, TopHeader, VaultButton } from '@/components/ui';
+import { PinSlotRow, ProfileHeaderButton, StatusBanner, TopHeader, VaultButton } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validateDualPins } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography } from '@/theme/tokens';
+import { sizes, spacing, typography } from '@/theme/tokens';
 
 export default function PrivateTabScreen() {
   const { colors } = useTheme();
+  const router = useRouter();
   const {
     vaultPin,
     privatePin,
     privateUnlocked,
+    driveConnected,
     setPrivatePin,
     setPrivateUnlocked,
   } = useVaultPreview();
@@ -54,7 +56,15 @@ export default function PrivateTabScreen() {
 
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]} edges={['top']}>
-        <TopHeader title="Private" />
+        <TopHeader
+          title="Private"
+          rightElement={
+            <ProfileHeaderButton
+              showBackupDot={!driveConnected}
+              onPress={() => router.push('/settings')}
+            />
+          }
+        />
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -101,7 +111,15 @@ export default function PrivateTabScreen() {
   if (!privateUnlocked) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]} edges={['top']}>
-        <TopHeader title="Private" />
+        <TopHeader
+          title="Private"
+          rightElement={
+            <ProfileHeaderButton
+              showBackupDot={!driveConnected}
+              onPress={() => router.push('/settings')}
+            />
+          }
+        />
         <View style={styles.gateBody}>
           <View style={{ gap: spacing[2] }}>
             <LockKey size={28} weight="fill" color={colors.icon.active} />
@@ -128,16 +146,25 @@ export default function PrivateTabScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]} edges={['top']}>
-      <TopHeader
-        title="Private"
-        rightElement={
-          <VaultButton
-            label="Lock"
-            variant="ghost"
-            onPress={() => setPrivateUnlocked(false)}
-          />
-        }
-      />
+        <TopHeader
+          title="Private"
+          rightElement={
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Lock Private Space"
+                onPress={() => setPrivateUnlocked(false)}
+                style={{ minHeight: sizes.touchMin, justifyContent: 'center', paddingHorizontal: spacing[3] }}
+              >
+                <Text style={[typography.bodyStrong, { color: colors.text.brand }]}>Lock</Text>
+              </Pressable>
+              <ProfileHeaderButton
+                showBackupDot={!driveConnected}
+                onPress={() => router.push('/settings')}
+              />
+            </View>
+          }
+        />
       <View style={styles.gateBody}>
         <View style={{ gap: spacing[2] }}>
           <Text style={[typography.title, { color: colors.text.primary }]}>

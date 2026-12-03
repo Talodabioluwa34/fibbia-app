@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Bank, IdentificationCard, Key, LockKey, ShieldCheck } from 'phosphor-react-native';
+import { Bank, IdentificationCard, Key, LockKey } from 'phosphor-react-native';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { sizes, typography } from '@/theme/tokens';
@@ -42,7 +42,7 @@ export default function TabsLayout() {
           title: 'Banks',
           tabBarIcon: ({ focused }) => (
             <Bank
-              size={22}
+              size={24}
               weight={focused ? 'fill' : 'regular'}
               color={focused ? colors.icon.active : colors.icon.default}
             />
@@ -55,7 +55,7 @@ export default function TabsLayout() {
           title: 'IDs',
           tabBarIcon: ({ focused }) => (
             <IdentificationCard
-              size={22}
+              size={24}
               weight={focused ? 'fill' : 'regular'}
               color={focused ? colors.icon.active : colors.icon.default}
             />
@@ -68,7 +68,7 @@ export default function TabsLayout() {
           title: 'Logins',
           tabBarIcon: ({ focused }) => (
             <Key
-              size={22}
+              size={24}
               weight={focused ? 'fill' : 'regular'}
               color={focused ? colors.icon.active : colors.icon.default}
             />
@@ -81,20 +81,7 @@ export default function TabsLayout() {
           title: 'Private',
           tabBarIcon: ({ focused }) => (
             <LockKey
-              size={22}
-              weight={focused ? 'fill' : 'regular'}
-              color={focused ? colors.icon.active : colors.icon.default}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ focused }) => (
-            <ShieldCheck
-              size={22}
+              size={24}
               weight={focused ? 'fill' : 'regular'}
               color={focused ? colors.icon.active : colors.icon.default}
             />

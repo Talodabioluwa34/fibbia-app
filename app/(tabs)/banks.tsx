@@ -8,19 +8,18 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import {
   LockSimple,
   MagnifyingGlass,
   Plus,
   PushPin,
-  Rows,
-  SquaresFour,
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankFolderCard } from '@/components/BankFolderCard';
 import { BankDetailSheet, BankFormSheet } from '@/components/BankSheets';
-import { ActionPill, TopHeader, VaultButton } from '@/components/ui';
+import { ActionPill, ProfileHeaderButton, TopHeader, VaultButton } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import {
   BankDraft,
@@ -35,8 +34,11 @@ import { radius, sizes, spacing, typography } from '@/theme/tokens';
 export default function BanksTabScreen() {
   const { colors, resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+  const router = useRouter();
   const {
     banks,
+    driveConnected,
+    viewMode,
     addBank,
     updateBank,
     deleteBank,
@@ -46,7 +48,6 @@ export default function BanksTabScreen() {
     lockVault,
   } = useVaultPreview();
 
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pinned'>('all');
@@ -119,21 +120,6 @@ export default function BanksTabScreen() {
               </Pressable>
             ) : null}
 
-            {banks.length > 0 ? (
-              <Pressable
-                onPress={() => setViewMode((prev) => (prev === 'grid' ? 'list' : 'grid'))}
-                accessibilityRole="button"
-                accessibilityLabel={viewMode === 'grid' ? 'Switch to list view' : 'Switch to folder grid'}
-                style={styles.hit48}
-              >
-                {viewMode === 'grid' ? (
-                  <Rows size={21} weight="regular" color={colors.icon.default} />
-                ) : (
-                  <SquaresFour size={21} weight="regular" color={colors.icon.default} />
-                )}
-              </Pressable>
-            ) : null}
-
             <Pressable
               onPress={lockVault}
               accessibilityRole="button"
@@ -142,6 +128,11 @@ export default function BanksTabScreen() {
             >
               <LockSimple size={21} weight="regular" color={colors.icon.default} />
             </Pressable>
+
+            <ProfileHeaderButton
+              showBackupDot={!driveConnected}
+              onPress={() => router.push('/settings')}
+            />
           </View>
         }
       />
