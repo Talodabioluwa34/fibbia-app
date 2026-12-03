@@ -27,11 +27,11 @@ export function validatePassphrasePair(
   else if (len >= 16) strengthSegments = 4;
 
   const labels: Record<0 | 1 | 2 | 3 | 4, string> = {
-    0: 'Enter at least 10 characters',
-    1: 'Too short · Use 10+ characters',
-    2: 'Almost there · Use 10+ characters',
-    3: `Good passphrase · ${len} characters`,
-    4: `Strong passphrase · ${len} characters`,
+    0: 'At least 10 characters',
+    1: 'Use at least 10 characters',
+    2: 'Use at least 10 characters',
+    3: `${len} characters`,
+    4: `${len} characters`,
   };
 
   const passphraseError =
@@ -82,12 +82,16 @@ export function verifySpotCheckWords(
   };
 }
 
+export function validateSinglePin(pin: string): boolean {
+  return /^\d{6}$/.test(pin);
+}
+
 export function validateDualPins(
   mainPin: string,
   privatePin: string,
 ): { valid: boolean; samePinWarning: string | null } {
-  const mainReady = /^\d{6}$/.test(mainPin);
-  const privReady = /^\d{6}$/.test(privatePin);
+  const mainReady = validateSinglePin(mainPin);
+  const privReady = validateSinglePin(privatePin);
 
   if (mainReady && privReady && mainPin === privatePin) {
     return {

@@ -5,12 +5,18 @@ import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 interface VaultPreviewState {
   hasVault: boolean;
   unlocked: boolean;
+  vaultPin: string | null;
+  privatePin: string | null;
+  privateUnlocked: boolean;
   recoveryWords: string[];
   biometricsEnabled: boolean;
   driveConnected: boolean;
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setBiometricsEnabled: (enabled: boolean) => void;
+  setVaultPin: (pin: string) => void;
+  setPrivatePin: (pin: string) => void;
+  setPrivateUnlocked: (unlocked: boolean) => void;
   setDriveConnected: (connected: boolean) => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
@@ -25,6 +31,9 @@ const VaultPreviewContext = createContext<VaultPreviewState | null>(null);
 export function VaultPreviewProvider({ children }: { children: React.ReactNode }) {
   const [hasVault, setHasVault] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [vaultPin, setVaultPin] = useState<string | null>(null);
+  const [privatePin, setPrivatePin] = useState<string | null>(null);
+  const [privateUnlocked, setPrivateUnlocked] = useState(false);
   const [recoveryWords] = useState<string[]>(() => generateDemoRecoveryWords());
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
@@ -73,12 +82,18 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     () => ({
       hasVault,
       unlocked,
+      vaultPin,
+      privatePin,
+      privateUnlocked,
       recoveryWords,
       biometricsEnabled,
       driveConnected,
       clipboardToast,
       clipboardSecondsLeft,
       setBiometricsEnabled,
+      setVaultPin,
+      setPrivatePin,
+      setPrivateUnlocked,
       setDriveConnected,
       completeOnboarding: () => {
         setHasVault(true);
@@ -87,10 +102,14 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       resetDemoOnboarding: () => {
         setHasVault(false);
         setUnlocked(false);
+        setVaultPin(null);
+        setPrivatePin(null);
+        setPrivateUnlocked(false);
         setDriveConnected(false);
       },
       lockVault: () => {
         void clearClipboardNow();
+        setPrivateUnlocked(false);
         setUnlocked(false);
       },
       unlockVault: () => setUnlocked(true),
@@ -100,6 +119,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     [
       hasVault,
       unlocked,
+      vaultPin,
+      privatePin,
+      privateUnlocked,
       recoveryWords,
       biometricsEnabled,
       driveConnected,

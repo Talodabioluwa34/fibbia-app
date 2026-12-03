@@ -3,6 +3,7 @@ import {
   generateDemoRecoveryWords,
   validateDualPins,
   validatePassphrasePair,
+  validateSinglePin,
   verifySpotCheckWords,
 } from '../onboarding';
 
@@ -38,7 +39,10 @@ describe('Fibbia onboarding domain guards', () => {
     expect(pass.secondError).toBeNull();
   });
 
-  it('rejects identical 6-digit Main Vault PIN and Private Space PIN', () => {
+  it('validates 6-digit single PIN and rejects identical Private Space PIN', () => {
+    expect(validateSinglePin('12345')).toBe(false);
+    expect(validateSinglePin('482910')).toBe(true);
+
     const same = validateDualPins('482910', '482910');
     expect(same.valid).toBe(false);
     expect(same.samePinWarning).toBe('Use a different PIN for Private Space.');

@@ -10,27 +10,25 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  PinSlotRow,
-  StatusBanner,
-  ToggleSwitch,
-  TopHeader,
-  VaultButton,
-} from '@/components/ui';
+import { PinSlotRow, ToggleSwitch, TopHeader, VaultButton } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
-import { validateDualPins } from '@/core/validation/onboarding';
+import { validateSinglePin } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography } from '@/theme/tokens';
 
 export default function PinsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { biometricsEnabled, setBiometricsEnabled } = useVaultPreview();
+  const { biometricsEnabled, setBiometricsEnabled, setVaultPin } = useVaultPreview();
 
-  const [mainPin, setMainPin] = useState('');
-  const [privatePin, setPrivatePin] = useState('');
+  const [pin, setPin] = useState('');
+  const valid = validateSinglePin(pin);
 
-  const validation = validateDualPins(mainPin, privatePin);
+  const handleCreate = () => {
+    if (!valid) return;
+    setVaultPin(pin);
+    router.push('/onboarding/drive-connect');
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
@@ -52,47 +50,20 @@ export default function PinsScreen() {
         >
           <View style={{ gap: spacing[2] }}>
             <Text style={[typography.display, { color: colors.text.primary }]}>
-              Set your PINs
+              Set your vault PIN
             </Text>
             <Text style={[typography.body, { color: colors.text.secondary }]}>
-              Choose two different 6-digit codes.
+              Opens your banks and logins each day.
             </Text>
           </View>
 
           <View style={styles.sectionBlock}>
-            <View style={styles.labelRow}>
-              <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>Vault PIN</Text>
-              <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                Banks & logins
-              </Text>
-            </View>
             <PinSlotRow
-              value={mainPin}
-              onChangeText={setMainPin}
-              accessibilityLabel="Main Vault 6-digit PIN"
+              value={pin}
+              onChangeText={setPin}
+              accessibilityLabel="6-digit Vault PIN"
             />
           </View>
-
-          <View style={styles.sectionBlock}>
-            <View style={styles.labelRow}>
-              <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                Private PIN
-              </Text>
-              <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-                Hidden photos
-              </Text>
-            </View>
-            <PinSlotRow
-              value={privatePin}
-              onChangeText={setPrivatePin}
-              error={Boolean(validation.samePinWarning)}
-              accessibilityLabel="Private Space 6-digit PIN"
-            />
-          </View>
-
-          {validation.samePinWarning ? (
-            <StatusBanner tone="warning" message={validation.samePinWarning} />
-          ) : null}
 
           <Pressable
             onPress={() => setBiometricsEnabled(!biometricsEnabled)}
@@ -104,7 +75,7 @@ export default function PinsScreen() {
             <ToggleSwitch
               value={biometricsEnabled}
               onValueChange={setBiometricsEnabled}
-              accessibilityLabel="Unlock main vault with biometrics"
+              accessibilityLabel="Unlock vault with biometrics"
             />
           </Pressable>
         </ScrollView>
@@ -112,8 +83,8 @@ export default function PinsScreen() {
         <View style={styles.ctaBar}>
           <VaultButton
             label="Create vault"
-            disabled={!validation.valid}
-            onPress={() => router.push('/onboarding/drive-connect')}
+            disabled={!valid}
+            onPress={handleCreate}
           />
         </View>
       </KeyboardAvoidingView>
@@ -132,12 +103,7 @@ const styles = StyleSheet.create({
     gap: spacing[6],
   },
   sectionBlock: {
-    gap: spacing[3],
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    paddingTop: spacing[2],
   },
   toggleRow: {
     flexDirection: 'row',

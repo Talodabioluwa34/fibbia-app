@@ -59,7 +59,7 @@ export default function RecoveryKeyScreen() {
             Save your recovery key
           </Text>
           <Text style={[typography.body, { color: colors.text.secondary }]}>
-            You need these 24 words if you lose this phone. Keep them offline.
+            Use these 24 words if you forget your passphrase or lose this phone.
           </Text>
         </View>
 
@@ -101,6 +101,9 @@ export default function RecoveryKeyScreen() {
             copied={clipboardToast?.startsWith('Recovery key') ?? false}
             onPress={handleCopy}
           />
+          <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+            Next: confirm two words
+          </Text>
         </View>
       </ScrollView>
 
@@ -200,6 +203,7 @@ const styles = StyleSheet.create({
   copyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   ctaBar: {
     paddingHorizontal: spacing[4],

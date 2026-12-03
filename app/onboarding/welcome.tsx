@@ -51,7 +51,7 @@ export default function WelcomeScreen() {
         <VaultButton
           label="Restore existing vault"
           variant="secondary"
-          onPress={() => router.push('/onboarding/drive-connect')}
+          onPress={() => router.push('/onboarding/restore')}
         />
       </View>
     </SafeAreaView>
