@@ -1,9 +1,17 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LockKey } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PinSlotRow, ProfileHeaderButton, StatusBanner, TopHeader, VaultButton } from '@/components/ui';
+import {
+  InlineVerifyStatus,
+  PinSlotRow,
+  ProfileHeaderButton,
+  StatusBanner,
+  TopHeader,
+  VaultButton,
+} from '@/components/ui';
 import { VaultEmptyState } from '@/components/VaultEmptyState';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validateDualPins } from '@/core/validation/onboarding';
@@ -24,11 +32,21 @@ export default function PrivateTabScreen() {
 
   const [entryPin, setEntryPin] = useState('');
   const [wrongPinError, setWrongPinError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const verifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+    };
+  }, []);
 
   // Security invariant: MDEK & Private unlock wipe immediately on leaving this tab
   useFocusEffect(
     useCallback(() => {
       return () => {
+        if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+        setVerifying(false);
         setPrivateUnlocked(false);
         setEntryPin('');
         setWrongPinError(null);
@@ -37,17 +55,29 @@ export default function PrivateTabScreen() {
   );
 
   const handlePinChange = (next: string) => {
+    if (verifying) return;
     setEntryPin(next);
     if (wrongPinError) setWrongPinError(null);
 
     if (privatePin && next.length === 6) {
-      if (next === privatePin) {
-        setPrivateUnlocked(true);
-        setEntryPin('');
-      } else {
-        setWrongPinError('Incorrect Private PIN.');
-        setEntryPin('');
-      }
+      setVerifying(true);
+      if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+      verifyTimerRef.current = setTimeout(() => {
+        setVerifying(false);
+        if (next === privatePin) {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+            () => {},
+          );
+          setPrivateUnlocked(true);
+          setEntryPin('');
+        } else {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+            () => {},
+          );
+          setWrongPinError('Incorrect Private PIN.');
+          setEntryPin('');
+        }
+      }, 240);
     }
   };
 
@@ -132,12 +162,15 @@ export default function PrivateTabScreen() {
             </Text>
           </View>
 
-          <PinSlotRow
-            value={entryPin}
-            error={Boolean(wrongPinError)}
-            onChangeText={handlePinChange}
-            accessibilityLabel="Enter Private Space PIN"
-          />
+          <View style={{ gap: spacing[3] }}>
+            <PinSlotRow
+              value={entryPin}
+              error={Boolean(wrongPinError)}
+              onChangeText={handlePinChange}
+              accessibilityLabel="Enter Private Space PIN"
+            />
+            <InlineVerifyStatus status={verifying ? 'verifying' : 'idle'} />
+          </View>
 
           {wrongPinError ? <StatusBanner tone="danger" message={wrongPinError} /> : null}
         </View>

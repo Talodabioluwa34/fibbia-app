@@ -13,7 +13,14 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { CaretRight, CloudArrowDown, CloudCheck, FileLock } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PinSlotRow, ToggleSwitch, TopHeader, VaultButton, VaultInput } from '@/components/ui';
+import {
+  InlineVerifyStatus,
+  PinSlotRow,
+  ToggleSwitch,
+  TopHeader,
+  VaultButton,
+  VaultInput,
+} from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import {
   parseRecoveryWordsInput,
@@ -140,7 +147,7 @@ export default function RestoreVaultScreen() {
     decryptTimerRef.current = setTimeout(() => {
       setDecrypting(false);
       setStep('pin');
-    }, 180);
+    }, 260);
   };
 
   const handleFinishRestore = () => {
@@ -374,10 +381,16 @@ export default function RestoreVaultScreen() {
                 </View>
               )}
 
+              <InlineVerifyStatus
+                status={decrypting ? 'verifying' : 'idle'}
+                message={decrypting ? 'Verifying & decrypting backup...' : null}
+              />
+
               <Pressable
                 accessibilityRole="button"
                 hitSlop={8}
                 onPress={() => {
+                  if (decrypting) return;
                   setUnlockMode(unlockMode === 'passphrase' ? 'recoveryKey' : 'passphrase');
                   setUnlockError(null);
                 }}
@@ -432,7 +445,7 @@ export default function RestoreVaultScreen() {
           <View style={styles.ctaBar}>
             <VaultButton
               label="Continue"
-              loading={decrypting}
+              disabled={decrypting}
               onPress={handleUnlockBackup}
             />
           </View>

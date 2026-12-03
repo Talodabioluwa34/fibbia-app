@@ -14,7 +14,7 @@ import { useRouter } from 'expo-router';
 import { Backspace, Fingerprint } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FibbiaMark } from '@/components/FibbiaMark';
-import { TopHeader, VaultButton, VaultInput } from '@/components/ui';
+import { InlineVerifyStatus, TopHeader, VaultButton, VaultInput } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { verifyLockPassphrase, verifyVaultPinAttempt } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
@@ -42,19 +42,23 @@ export default function LockScreen() {
   const [failedCount, setFailedCount] = useState(0);
   const [cooldown, setCooldown] = useState(0);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [verifyingPin, setVerifyingPin] = useState(false);
 
   const [passphraseInput, setPassphraseInput] = useState('');
   const [passError, setPassError] = useState<string | null>(null);
+  const [verifyingPassphrase, setVerifyingPassphrase] = useState(false);
 
   const mountedRef = useRef(true);
   const bioAttemptedRef = useRef(false);
   const clearPinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       if (clearPinTimerRef.current) clearTimeout(clearPinTimerRef.current);
+      if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
     };
   }, []);
 
@@ -104,7 +108,7 @@ export default function LockScreen() {
   }, [biometricsEnabled, triggerBiometrics]);
 
   const handleDigitPress = (digit: string) => {
-    if (cooldown > 0 || pin.length >= 6) return;
+    if (cooldown > 0 || verifyingPin || pin.length >= 6) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     const next = `${pin}${digit}`;
@@ -112,38 +116,52 @@ export default function LockScreen() {
     if (pinError) setPinError(null);
 
     if (next.length === 6) {
-      const attempt = verifyVaultPinAttempt(vaultPin, next, failedCount);
-      if (attempt.unlocked) {
-        completeUnlock();
-        return;
-      }
+      setVerifyingPin(true);
+      if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+      verifyTimerRef.current = setTimeout(() => {
+        if (!mountedRef.current) return;
+        setVerifyingPin(false);
+        const attempt = verifyVaultPinAttempt(vaultPin, next, failedCount);
+        if (attempt.unlocked) {
+          completeUnlock();
+          return;
+        }
 
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      setFailedCount(attempt.nextFailedCount);
-      setCooldown(attempt.cooldownSeconds);
-      setPinError(attempt.error);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        setFailedCount(attempt.nextFailedCount);
+        setCooldown(attempt.cooldownSeconds);
+        setPinError(attempt.error);
 
-      if (clearPinTimerRef.current) clearTimeout(clearPinTimerRef.current);
-      clearPinTimerRef.current = setTimeout(() => {
-        if (mountedRef.current) setPin('');
-      }, 160);
+        if (clearPinTimerRef.current) clearTimeout(clearPinTimerRef.current);
+        clearPinTimerRef.current = setTimeout(() => {
+          if (mountedRef.current) setPin('');
+        }, 160);
+      }, 240);
     }
   };
 
   const handleBackspace = () => {
-    if (cooldown > 0 || pin.length === 0) return;
+    if (cooldown > 0 || verifyingPin || pin.length === 0) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setPin((prev) => prev.slice(0, -1));
   };
 
   const handlePassphraseUnlock = () => {
-    const check = verifyLockPassphrase(masterPassphrase, passphraseInput);
-    if (!check.valid) {
-      setPassError(check.error);
-      return;
-    }
+    if (verifyingPassphrase) return;
     setPassError(null);
-    completeUnlock();
+    setVerifyingPassphrase(true);
+    if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+    verifyTimerRef.current = setTimeout(() => {
+      if (!mountedRef.current) return;
+      setVerifyingPassphrase(false);
+      const check = verifyLockPassphrase(masterPassphrase, passphraseInput);
+      if (!check.valid) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        setPassError(check.error);
+        return;
+      }
+      completeUnlock();
+    }, 240);
   };
 
   if (mode === 'passphrase') {
@@ -151,6 +169,7 @@ export default function LockScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
         <TopHeader
           onBack={() => {
+            if (verifyingPassphrase) return;
             setPassError(null);
             setMode('pin');
           }}
@@ -173,23 +192,34 @@ export default function LockScreen() {
               </Text>
             </View>
 
-            <VaultInput
-              label="Master passphrase"
-              secret
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="Enter passphrase"
-              value={passphraseInput}
-              onChangeText={(txt) => {
-                setPassphraseInput(txt);
-                if (passError) setPassError(null);
-              }}
-              error={passError}
-            />
+            <View style={{ gap: spacing[2] }}>
+              <VaultInput
+                label="Master passphrase"
+                secret
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="Enter passphrase"
+                value={passphraseInput}
+                onChangeText={(txt) => {
+                  setPassphraseInput(txt);
+                  if (passError) setPassError(null);
+                }}
+                error={passError}
+              />
+
+              <InlineVerifyStatus
+                status={verifyingPassphrase ? 'verifying' : 'idle'}
+                message={verifyingPassphrase ? 'Verifying passphrase...' : null}
+              />
+            </View>
           </ScrollView>
 
           <View style={styles.passphraseCta}>
-            <VaultButton label="Unlock" onPress={handlePassphraseUnlock} />
+            <VaultButton
+              label="Unlock"
+              disabled={verifyingPassphrase}
+              onPress={handlePassphraseUnlock}
+            />
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -230,24 +260,20 @@ export default function LockScreen() {
           })}
         </View>
 
-        <View style={styles.statusSlot}>
-          {statusText ? (
-            <Text
-              style={[
-                typography.label,
-                {
-                  color: cooldown > 0 ? colors.status.warningInk : colors.text.danger,
-                  textAlign: 'center',
-                },
-              ]}
-            >
-              {statusText}
-            </Text>
-          ) : null}
-        </View>
+        <InlineVerifyStatus
+          align="center"
+          status={
+            verifyingPin
+              ? 'verifying'
+              : statusText
+                ? 'error'
+                : 'idle'
+          }
+          message={verifyingPin ? null : statusText}
+        />
       </View>
 
-      <View style={[styles.keypad, { opacity: cooldown > 0 ? 0.42 : 1 }]}>
+      <View style={[styles.keypad, { opacity: cooldown > 0 || verifyingPin ? 0.45 : 1 }]}>
         {KEYPAD_ROWS.map((row, rowIndex) => (
           <View key={rowIndex} style={styles.keyRow}>
             {row.map((key) => {

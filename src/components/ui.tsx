@@ -467,6 +467,60 @@ export function StatusBanner({
   );
 }
 
+export function InlineVerifyStatus({
+  status,
+  message,
+  align = 'left',
+}: {
+  status: 'idle' | 'verifying' | 'success' | 'error';
+  message?: string | null;
+  align?: 'left' | 'center';
+}) {
+  const { colors } = useTheme();
+  const isCentered = align === 'center';
+
+  if (status === 'idle') {
+    return <View style={styles.verifySlot} />;
+  }
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.verifySlot,
+        { justifyContent: isCentered ? 'center' : 'flex-start' },
+      ]}
+    >
+      {status === 'verifying' ? (
+        <ActivityIndicator size="small" color={colors.text.tertiary} />
+      ) : null}
+      {status === 'success' ? (
+        <CheckCircle size={15} weight="fill" color={colors.status.successInk} />
+      ) : null}
+      {status === 'error' ? (
+        <WarningCircle size={15} weight="fill" color={colors.status.dangerInk} />
+      ) : null}
+      {message ? (
+        <Text
+          style={[
+            typography.label,
+            {
+              color:
+                status === 'success'
+                  ? colors.status.successInk
+                  : status === 'error'
+                    ? colors.text.danger
+                    : colors.text.tertiary,
+            },
+          ]}
+        >
+          {message}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 export function CopyToast({
   message,
   secondsLeft,
@@ -645,6 +699,12 @@ const styles = StyleSheet.create({
   profileAvatarImg: {
     width: 34,
     height: 34,
+  },
+  verifySlot: {
+    minHeight: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
   },
   backupDot: {
     position: 'absolute',

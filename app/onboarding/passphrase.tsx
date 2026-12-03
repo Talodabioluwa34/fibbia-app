@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { TopHeader, VaultButton, VaultInput } from '@/components/ui';
+import { InlineVerifyStatus, TopHeader, VaultButton, VaultInput } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
 import { validatePassphrasePair } from '@/core/validation/onboarding';
 import { useTheme } from '@/theme/ThemeContext';
@@ -14,13 +15,54 @@ export default function PassphraseScreen() {
   const { setMasterPassphrase } = useVaultPreview();
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [passTouched, setPassTouched] = useState(false);
+  const [confirmTouched, setConfirmTouched] = useState(false);
+  const [deriving, setDeriving] = useState(false);
+
+  const deriveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (deriveTimerRef.current) clearTimeout(deriveTimerRef.current);
+    };
+  }, []);
 
   const result = validatePassphrasePair(passphrase, confirm);
+  const showPassError = passTouched ? result.passphraseError : null;
+  const showConfirmError =
+    confirmTouched || (confirm.length > 0 && confirm.length >= passphrase.length)
+      ? result.confirmError
+      : null;
+
+  const verifyStatus = deriving
+    ? 'verifying'
+    : result.valid
+      ? 'success'
+      : 'idle';
+  const verifyMessage = deriving
+    ? 'Deriving vault key...'
+    : result.valid
+      ? 'Passphrases match'
+      : null;
+
+  const handleContinue = () => {
+    if (!result.valid || deriving) return;
+    void Haptics.selectionAsync().catch(() => {});
+    setDeriving(true);
+    setMasterPassphrase(passphrase);
+    if (deriveTimerRef.current) clearTimeout(deriveTimerRef.current);
+    deriveTimerRef.current = setTimeout(() => {
+      setDeriving(false);
+      router.push('/onboarding/recovery-key');
+    }, 280);
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
       <TopHeader
-        onBack={() => router.back()}
+        onBack={() => {
+          if (!deriving) router.back();
+        }}
         rightElement={
           <Text style={[typography.caption, { color: colors.text.tertiary }]}>1 / 4</Text>
         }
@@ -53,30 +95,32 @@ export default function PassphraseScreen() {
               placeholder="At least 10 characters"
               value={passphrase}
               onChangeText={setPassphrase}
-              error={result.passphraseError}
+              onBlur={() => setPassTouched(true)}
+              error={showPassError}
             />
 
-            <VaultInput
-              label="Confirm passphrase"
-              secret
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="Enter it again"
-              value={confirm}
-              onChangeText={setConfirm}
-              error={result.confirmError}
-            />
+            <View style={{ gap: spacing[2] }}>
+              <VaultInput
+                label="Confirm passphrase"
+                secret
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="Enter it again"
+                value={confirm}
+                onChangeText={setConfirm}
+                onBlur={() => setConfirmTouched(true)}
+                error={showConfirmError}
+              />
+              <InlineVerifyStatus status={verifyStatus} message={verifyMessage} />
+            </View>
           </View>
         </ScrollView>
 
         <View style={styles.ctaBar}>
           <VaultButton
             label="Continue"
-            disabled={!result.valid}
-            onPress={() => {
-              setMasterPassphrase(passphrase);
-              router.push('/onboarding/recovery-key');
-            }}
+            disabled={!result.valid || deriving}
+            onPress={handleContinue}
           />
         </View>
       </KeyboardAvoidingView>
