@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import * as Clipboard from 'expo-clipboard';
 import { BankDraft, BankRecord } from '@/core/validation/banks';
 import { IdDraft, IdRecord } from '@/core/validation/ids';
+import { LoginDraft, LoginRecord } from '@/core/validation/logins';
 import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 
 const INITIAL_BANKS: BankRecord[] = [
@@ -72,6 +73,7 @@ interface VaultPreviewState {
   viewMode: FolderViewMode;
   banks: BankRecord[];
   ids: IdRecord[];
+  logins: LoginRecord[];
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setBiometricsEnabled: (enabled: boolean) => void;
@@ -89,6 +91,11 @@ interface VaultPreviewState {
   updateId: (id: string, draft: IdDraft) => void;
   deleteId: (id: string) => void;
   togglePinId: (id: string) => void;
+  addLogin: (draft: LoginDraft) => void;
+  updateLogin: (id: string, draft: LoginDraft) => void;
+  deleteLogin: (id: string) => void;
+  togglePinLogin: (id: string) => void;
+  toggleBackupCodeUsed: (loginId: string, codeId: string) => void;
   clearSampleItems: () => void;
   restoreSampleItems: () => void;
   completeOnboarding: () => void;
@@ -113,6 +120,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [driveConnected, setDriveConnected] = useState(false);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
+  const [logins, setLogins] = useState<LoginRecord[]>([]);
   const [viewMode, setViewMode] = useState<FolderViewMode>('grid');
 
   const [clipboardToast, setClipboardToast] = useState<string | null>(null);
@@ -201,9 +209,48 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     );
   }, []);
 
+  const addLogin = useCallback((draft: LoginDraft) => {
+    const id = `login-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setLogins((prev) => [{ ...draft, id, updatedAt: Date.now() }, ...prev]);
+  }, []);
+
+  const updateLogin = useCallback((id: string, draft: LoginDraft) => {
+    setLogins((prev) =>
+      prev.map((item) => (item.id === id ? { ...draft, id, updatedAt: Date.now() } : item)),
+    );
+  }, []);
+
+  const deleteLogin = useCallback((id: string) => {
+    setLogins((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const togglePinLogin = useCallback((id: string) => {
+    setLogins((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, pinned: !item.pinned, updatedAt: Date.now() } : item,
+      ),
+    );
+  }, []);
+
+  const toggleBackupCodeUsed = useCallback((loginId: string, codeId: string) => {
+    setLogins((prev) =>
+      prev.map((item) => {
+        if (item.id !== loginId) return item;
+        return {
+          ...item,
+          updatedAt: Date.now(),
+          backupCodes: item.backupCodes.map((code) =>
+            code.id === codeId ? { ...code, used: !code.used } : code,
+          ),
+        };
+      }),
+    );
+  }, []);
+
   const clearSampleItems = useCallback(() => {
     setBanks([]);
     setIds([]);
+    setLogins([]);
   }, []);
 
   const restoreSampleItems = useCallback(() => {
@@ -225,6 +272,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       viewMode,
       banks,
       ids,
+      logins,
       clipboardToast,
       clipboardSecondsLeft,
       setBiometricsEnabled,
@@ -242,6 +290,11 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       updateId,
       deleteId,
       togglePinId,
+      addLogin,
+      updateLogin,
+      deleteLogin,
+      togglePinLogin,
+      toggleBackupCodeUsed,
       clearSampleItems,
       restoreSampleItems,
       completeOnboarding: () => {
@@ -259,6 +312,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setViewMode('grid');
         setBanks(INITIAL_BANKS);
         setIds(INITIAL_IDS);
+        setLogins([]);
       },
       lockVault: () => {
         void clearClipboardNow();
@@ -282,6 +336,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       viewMode,
       banks,
       ids,
+      logins,
       clipboardToast,
       clipboardSecondsLeft,
       addBank,
@@ -292,6 +347,11 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       updateId,
       deleteId,
       togglePinId,
+      addLogin,
+      updateLogin,
+      deleteLogin,
+      togglePinLogin,
+      toggleBackupCodeUsed,
       clearSampleItems,
       restoreSampleItems,
       clearClipboardNow,

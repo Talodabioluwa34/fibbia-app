@@ -240,7 +240,9 @@ export function VaultInput({
 
   return (
     <View style={{ gap: spacing[2], width: '100%' }}>
-      <Text style={[typography.label, { color: colors.text.secondary }]}>{label}</Text>
+      {label ? (
+        <Text style={[typography.label, { color: colors.text.secondary }]}>{label}</Text>
+      ) : null}
       <View
         style={[
           styles.inputBox,
