@@ -325,7 +325,7 @@ export default function RestoreVaultScreen() {
                       autoCorrect={false}
                       textAlignVertical="top"
                       placeholder="Paste or type 12 words separated by spaces"
-                      placeholderTextColor={colors.text.tertiary}
+                      placeholderTextColor={colors.text.placeholder}
                       value={wordsInput}
                       onFocus={() => setWordsFocused(true)}
                       onBlur={() => setWordsFocused(false)}

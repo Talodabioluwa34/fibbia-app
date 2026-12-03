@@ -617,7 +617,7 @@ function LoginFormSheetInner({
               <VaultInput
                 label="Platform"
                 autoCapitalize="words"
-                placeholder="Instagram, X, Gmail"
+                placeholder="e.g. Instagram"
                 value={platform}
                 onChangeText={(txt) => {
                   setPlatform(txt);
@@ -644,7 +644,7 @@ function LoginFormSheetInner({
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
-                placeholder="you@gmail.com"
+                placeholder="name@example.com"
                 value={emailOrPhone}
                 onChangeText={(txt) => {
                   setEmailOrPhone(txt);
@@ -673,7 +673,7 @@ function LoginFormSheetInner({
                   secret
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="Enter or generate password"
+                  placeholder="Enter password"
                   value={password}
                   onChangeText={(txt) => {
                     setPassword(txt);
@@ -818,8 +818,8 @@ function LoginFormSheetInner({
                         autoCapitalize="none"
                         autoCorrect={false}
                         textAlignVertical="top"
-                        placeholder="One code per line (e.g. 4821-9012)"
-                        placeholderTextColor={colors.text.tertiary}
+                        placeholder="Paste codes, one per line"
+                        placeholderTextColor={colors.text.placeholder}
                         value={codesText}
                         onFocus={() => setCodesFocused(true)}
                         onBlur={() => setCodesFocused(false)}
@@ -837,7 +837,7 @@ function LoginFormSheetInner({
 
                   <VaultInput
                     label="Notes (optional)"
-                    placeholder="Recovery email, account role, etc."
+                    placeholder="Recovery email or notes"
                     value={notes}
                     onChangeText={setNotes}
                   />

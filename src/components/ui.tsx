@@ -268,7 +268,7 @@ export function VaultInput({
             setFocused(false);
             rest.onBlur?.(e);
           }}
-          placeholderTextColor={colors.text.tertiary}
+          placeholderTextColor={colors.text.placeholder}
           style={[
             secret ? typography.monoSecret : typography.body,
             {

@@ -154,7 +154,7 @@ export default function IdsTabScreen() {
               value={query}
               onChangeText={setQuery}
               placeholder="Search NIN, BVN, license, or HMO"
-              placeholderTextColor={colors.text.tertiary}
+              placeholderTextColor={colors.text.placeholder}
               style={[typography.body, { flex: 1, color: colors.text.primary }]}
             />
             {query ? (

@@ -14,8 +14,8 @@ const SAMPLE_LOGINS: LoginRecord[] = [
     id: 'l1',
     preset: 'instagram',
     platform: 'Instagram',
-    handle: '@talodabi',
-    emailOrPhone: 'talodabi@gmail.com',
+    handle: '@jordanokafor',
+    emailOrPhone: 'jordan@example.com',
     password: 'Strong!Password92',
     twoFaType: 'totp',
     backupCodes: [
@@ -31,7 +31,7 @@ const SAMPLE_LOGINS: LoginRecord[] = [
     id: 'l2',
     preset: 'github',
     platform: 'GitHub',
-    handle: 'Talodabioluwa34',
+    handle: 'jordan-dev',
     emailOrPhone: 'dev@fibbia.app',
     password: 'Dev!Key2026#91',
     twoFaType: 'totp',
@@ -61,7 +61,7 @@ describe('Fibbia logins domain helpers', () => {
 
     const ok = validateLoginDraft({
       platform: 'X',
-      handle: '@talodabi',
+      handle: '@jordanokafor',
       emailOrPhone: '',
       password: 'x9#Password12',
     });

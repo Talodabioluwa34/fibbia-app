@@ -156,7 +156,7 @@ export default function BanksTabScreen() {
               value={query}
               onChangeText={setQuery}
               placeholder="Search bank, currency, or number"
-              placeholderTextColor={colors.text.tertiary}
+              placeholderTextColor={colors.text.placeholder}
               style={[typography.body, { flex: 1, color: colors.text.primary }]}
             />
             {query ? (

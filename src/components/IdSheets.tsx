@@ -547,7 +547,7 @@ function IdFormSheetInner({
               <VaultInput
                 label="ID name"
                 autoCapitalize="words"
-                placeholder={preset.defaultTitle}
+                placeholder={`e.g. ${preset.defaultTitle}`}
                 value={title}
                 onChangeText={(txt) => {
                   setTitle(txt);
@@ -572,7 +572,7 @@ function IdFormSheetInner({
               <VaultInput
                 label="Full name on ID"
                 autoCapitalize="words"
-                placeholder="First Middle Last"
+                placeholder="Full legal name"
                 value={fullName}
                 onChangeText={setFullName}
               />
@@ -594,7 +594,7 @@ function IdFormSheetInner({
                       label="Expiry date (MM/YY)"
                       keyboardType="numbers-and-punctuation"
                       maxLength={5}
-                      placeholder="08/28"
+                      placeholder="MM/YY"
                       value={expiryDate}
                       onChangeText={setExpiryDate}
                     />
@@ -618,7 +618,7 @@ function IdFormSheetInner({
                     label="Issued date (optional)"
                     keyboardType="numbers-and-punctuation"
                     maxLength={5}
-                    placeholder="08/23"
+                    placeholder="MM/YY"
                     value={issueDate}
                     onChangeText={setIssueDate}
                   />
@@ -626,14 +626,14 @@ function IdFormSheetInner({
                   <VaultInput
                     label="Issuer / Organization (optional)"
                     autoCapitalize="words"
-                    placeholder="NIMC, FRSC, AXA Mansard"
+                    placeholder="e.g. NIMC, FRSC"
                     value={issuer}
                     onChangeText={setIssuer}
                   />
 
                   <VaultInput
                     label="Extra details / Notes (optional)"
-                    placeholder="Blood group, HMO plan, state"
+                    placeholder="Plan, blood group, or notes"
                     value={extraInfo}
                     onChangeText={setExtraInfo}
                   />

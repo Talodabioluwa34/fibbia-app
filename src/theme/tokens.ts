@@ -72,6 +72,7 @@ export interface SemanticColors {
     primary: string;
     secondary: string;
     tertiary: string;
+    placeholder: string;
     onBrand: string;
     brand: string;
     danger: string;
@@ -115,6 +116,7 @@ export const darkColors: SemanticColors = {
     primary: primitives.bone[50],
     secondary: primitives.bone[200],
     tertiary: primitives.neutral[500],
+    placeholder: '#63636D',
     onBrand: primitives.neutral[950],
     brand: primitives.brand[500],
     danger: primitives.status.dark.dangerInk,
@@ -149,6 +151,7 @@ export const lightColors: SemanticColors = {
     primary: primitives.ink.light,
     secondary: primitives.neutral[600],
     tertiary: primitives.neutral[600],
+    placeholder: '#9E978E',
     onBrand: primitives.neutral[950],
     brand: primitives.brand[700],
     danger: primitives.status.light.dangerInk,

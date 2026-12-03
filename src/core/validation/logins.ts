@@ -16,7 +16,7 @@ const DEFAULT_LOGIN_PRESET: LoginPreset = {
   label: 'Instagram',
   badge: 'IG',
   defaultTint: 'plum',
-  handlePlaceholder: '@talodabi',
+  handlePlaceholder: '@username',
 };
 
 export const LOGIN_PRESETS: LoginPreset[] = [
@@ -26,35 +26,35 @@ export const LOGIN_PRESETS: LoginPreset[] = [
     label: 'X',
     badge: 'X',
     defaultTint: 'slate',
-    handlePlaceholder: '@talodabi',
+    handlePlaceholder: '@username',
   },
   {
     id: 'gmail',
     label: 'Gmail',
     badge: 'GM',
     defaultTint: 'orange',
-    handlePlaceholder: 'you@gmail.com',
+    handlePlaceholder: 'name@gmail.com',
   },
   {
     id: 'tiktok',
     label: 'TikTok',
     badge: 'TT',
     defaultTint: 'emerald',
-    handlePlaceholder: '@talodabi',
+    handlePlaceholder: '@username',
   },
   {
     id: 'github',
     label: 'GitHub',
     badge: 'GH',
     defaultTint: 'cobalt',
-    handlePlaceholder: 'Talodabioluwa34',
+    handlePlaceholder: 'username',
   },
   {
     id: 'other',
     label: 'Other',
     badge: 'LG',
     defaultTint: 'sand',
-    handlePlaceholder: '@handle or username',
+    handlePlaceholder: '@username',
   },
 ];
 

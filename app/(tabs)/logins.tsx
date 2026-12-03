@@ -150,7 +150,7 @@ export default function LoginsTabScreen() {
               value={query}
               onChangeText={setQuery}
               placeholder="Search platform, @handle, or email"
-              placeholderTextColor={colors.text.tertiary}
+              placeholderTextColor={colors.text.placeholder}
               style={[typography.body, { flex: 1, color: colors.text.primary }]}
             />
             {query ? (

@@ -755,7 +755,7 @@ function BankFormSheetInner({
               <VaultInput
                 label="Bank name"
                 autoCapitalize="words"
-                placeholder="GTBank"
+                placeholder="e.g. GTBank"
                 value={bankName}
                 onChangeText={(txt) => {
                   setBankName(txt);
@@ -770,7 +770,7 @@ function BankFormSheetInner({
 
               <VaultInput
                 label="Account number"
-                placeholder="0123456789"
+                placeholder="10-digit account number"
                 keyboardType="number-pad"
                 value={accountNumber}
                 onChangeText={(txt) => {
@@ -783,14 +783,14 @@ function BankFormSheetInner({
               <VaultInput
                 label="Account name"
                 autoCapitalize="words"
-                placeholder="First Middle Last"
+                placeholder="Full name on account"
                 value={accountHolder}
                 onChangeText={setAccountHolder}
               />
 
               <VaultInput
                 label="Label (optional)"
-                placeholder="Daily spend, Salary, USD account"
+                placeholder="e.g. Daily spend"
                 value={label}
                 onChangeText={setLabel}
               />
@@ -811,7 +811,7 @@ function BankFormSheetInner({
                     label="Account / Transfer PIN"
                     secret
                     keyboardType="number-pad"
-                    placeholder="4 digits"
+                    placeholder="4-digit PIN"
                     value={transferPin}
                     onChangeText={setTransferPin}
                   />
@@ -819,7 +819,7 @@ function BankFormSheetInner({
                     label="Card number"
                     secret
                     keyboardType="number-pad"
-                    placeholder="16-digit card number"
+                    placeholder="16-digit number"
                     value={cardNumber}
                     onChangeText={setCardNumber}
                   />
@@ -827,7 +827,7 @@ function BankFormSheetInner({
                     label="Card expiry (MM/YY)"
                     keyboardType="numbers-and-punctuation"
                     maxLength={5}
-                    placeholder="09/28"
+                    placeholder="MM/YY"
                     value={cardExpiry}
                     onChangeText={setCardExpiry}
                   />
@@ -836,7 +836,7 @@ function BankFormSheetInner({
                     secret
                     keyboardType="number-pad"
                     maxLength={4}
-                    placeholder="3 or 4 digits"
+                    placeholder="3-digit CVV"
                     value={cvv}
                     onChangeText={setCvv}
                   />
@@ -845,7 +845,7 @@ function BankFormSheetInner({
                     secret
                     keyboardType="number-pad"
                     maxLength={6}
-                    placeholder="ATM / POS PIN"
+                    placeholder="4-digit PIN"
                     value={cardPin}
                     onChangeText={setCardPin}
                   />
@@ -869,7 +869,7 @@ function BankFormSheetInner({
                       label="Monthly due day (1–31)"
                       keyboardType="number-pad"
                       maxLength={2}
-                      placeholder="e.g. 12"
+                      placeholder="Day of month (1–31)"
                       value={dueDayInput}
                       onChangeText={setDueDayInput}
                     />
@@ -883,13 +883,13 @@ function BankFormSheetInner({
                     label="BVN / ID (optional)"
                     secret
                     keyboardType="number-pad"
-                    placeholder="Optional ID"
+                    placeholder="11-digit BVN (optional)"
                     value={bvn}
                     onChangeText={setBvn}
                   />
                   <VaultInput
                     label="Notes (optional)"
-                    placeholder="Swift code, branch, or reminders"
+                    placeholder="Branch, SWIFT code, or notes"
                     value={notes}
                     onChangeText={setNotes}
                   />
