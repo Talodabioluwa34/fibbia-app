@@ -80,6 +80,9 @@ interface VaultPreviewState {
   biometricsEnabled: boolean;
   hapticsEnabled: boolean;
   driveConnected: boolean;
+  driveAccountEmail: string | null;
+  driveLastBackupAt: number | null;
+  driveIncludePrivate: boolean;
   legalAcceptedAt: number | null;
   viewMode: FolderViewMode;
   banks: BankRecord[];
@@ -97,6 +100,10 @@ interface VaultPreviewState {
   setPrivatePin: (pin: string) => void;
   setPrivateUnlocked: (unlocked: boolean) => void;
   setDriveConnected: (connected: boolean) => void;
+  setDriveIncludePrivate: (include: boolean) => void;
+  connectGoogleDrive: (email: string) => void;
+  triggerDriveBackup: () => void;
+  disconnectGoogleDrive: () => void;
   acceptLegalPolicies: () => void;
   setViewMode: (mode: FolderViewMode) => void;
   addBank: (draft: BankDraft) => void;
@@ -148,6 +155,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [hapticsEnabled, setHapticsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
+  const [driveAccountEmail, setDriveAccountEmail] = useState<string | null>(null);
+  const [driveLastBackupAt, setDriveLastBackupAt] = useState<number | null>(null);
+  const [driveIncludePrivate, setDriveIncludePrivate] = useState(false);
   const [legalAcceptedAt, setLegalAcceptedAt] = useState<number | null>(null);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
@@ -393,6 +403,22 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     setLegalAcceptedAt((prev) => prev ?? Date.now());
   }, []);
 
+  const connectGoogleDrive = useCallback((email: string) => {
+    setDriveConnected(true);
+    setDriveAccountEmail(email.trim().toLowerCase() || 'personal.vault@gmail.com');
+    setDriveLastBackupAt(Date.now());
+  }, []);
+
+  const triggerDriveBackup = useCallback(() => {
+    setDriveLastBackupAt(Date.now());
+  }, []);
+
+  const disconnectGoogleDrive = useCallback(() => {
+    setDriveConnected(false);
+    setDriveAccountEmail(null);
+    setDriveLastBackupAt(null);
+  }, []);
+
   const applyRestoredVaultData = useCallback((data: RestoredVaultData) => {
     setProfileName(data.profileName.trim() || 'Personal Vault');
     setBanks(data.banks);
@@ -415,6 +441,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     setBiometricsEnabled(true);
     setHapticsEnabled(true);
     setDriveConnected(false);
+    setDriveAccountEmail(null);
+    setDriveLastBackupAt(null);
+    setDriveIncludePrivate(false);
     setLegalAcceptedAt(null);
     setViewMode('grid');
     setBanks([]);
@@ -438,6 +467,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       hapticsEnabled,
       driveConnected,
+      driveAccountEmail,
+      driveLastBackupAt,
+      driveIncludePrivate,
       legalAcceptedAt,
       viewMode,
       banks,
@@ -455,6 +487,10 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       setPrivatePin,
       setPrivateUnlocked,
       setDriveConnected,
+      setDriveIncludePrivate,
+      connectGoogleDrive,
+      triggerDriveBackup,
+      disconnectGoogleDrive,
       acceptLegalPolicies,
       setViewMode,
       addBank,
@@ -497,6 +533,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setProfileAvatarUri(null);
         setHapticsEnabled(true);
         setDriveConnected(false);
+        setDriveAccountEmail(null);
+        setDriveLastBackupAt(null);
+        setDriveIncludePrivate(false);
         setLegalAcceptedAt(null);
         setViewMode('grid');
         setBanks(INITIAL_BANKS);
@@ -528,6 +567,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       hapticsEnabled,
       driveConnected,
+      driveAccountEmail,
+      driveLastBackupAt,
+      driveIncludePrivate,
       legalAcceptedAt,
       viewMode,
       banks,
@@ -564,6 +606,9 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       applyRestoredVaultData,
       setProfile,
       acceptLegalPolicies,
+      connectGoogleDrive,
+      triggerDriveBackup,
+      disconnectGoogleDrive,
       deleteVaultAndWipeData,
       clearClipboardNow,
       copySensitiveWithAutoClear,

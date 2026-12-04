@@ -45,6 +45,7 @@ import {
   X,
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DriveManageSheet } from '@/components/DriveBackupSheet';
 import {
   AboutFibbiaSheet,
   buildAppPolicyShareMessage,
@@ -202,6 +203,9 @@ export default function SettingsScreen() {
     biometricsEnabled,
     hapticsEnabled,
     driveConnected,
+    driveAccountEmail,
+    driveLastBackupAt,
+    driveIncludePrivate,
     legalAcceptedAt,
     viewMode,
     setProfile,
@@ -210,7 +214,10 @@ export default function SettingsScreen() {
     setMasterPassphrase,
     setVaultPin,
     setPrivatePin,
-    setDriveConnected,
+    setDriveIncludePrivate,
+    connectGoogleDrive,
+    triggerDriveBackup,
+    disconnectGoogleDrive,
     acceptLegalPolicies,
     setViewMode,
     clearSampleItems,
@@ -234,6 +241,7 @@ export default function SettingsScreen() {
     | 'privacy'
     | 'appearance'
     | 'about'
+    | 'drive'
     | 'changeVaultPin'
     | 'changePrivatePin'
     | 'changePassphrase'
@@ -483,10 +491,10 @@ export default function SettingsScreen() {
               )
             }
             label="Google Drive Backup"
-            valueText={driveConnected ? 'Connected' : 'Off'}
+            valueText={driveConnected ? (driveAccountEmail ?? 'Connected') : 'Off'}
             onPress={() => {
               triggerHaptic();
-              setDriveConnected(!driveConnected);
+              setActiveSheet('drive');
             }}
           />
           <SettingsRow
@@ -1153,6 +1161,28 @@ export default function SettingsScreen() {
         onConfirmDelete={() => {
           deleteVaultAndWipeData();
           router.replace('/');
+        }}
+        onClose={() => setActiveSheet(null)}
+      />
+
+      <DriveManageSheet
+        visible={activeSheet === 'drive'}
+        driveConnected={driveConnected}
+        driveAccountEmail={driveAccountEmail}
+        driveLastBackupAt={driveLastBackupAt}
+        driveIncludePrivate={driveIncludePrivate}
+        counts={{
+          banks: banks.length,
+          ids: ids.length,
+          logins: logins.length,
+          privateItems: privateItems.length,
+        }}
+        onConnectAccount={(email) => connectGoogleDrive(email)}
+        onBackupNow={() => triggerDriveBackup()}
+        onToggleIncludePrivate={setDriveIncludePrivate}
+        onDisconnect={() => {
+          disconnectGoogleDrive();
+          setBioBanner('Google Drive sync paused. Local vault unchanged.');
         }}
         onClose={() => setActiveSheet(null)}
       />
