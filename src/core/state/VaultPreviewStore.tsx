@@ -9,6 +9,7 @@ import {
   PrivateItem,
   PrivateItemDraft,
 } from '@/core/validation/privateFiles';
+import { RestoredVaultData } from '@/core/validation/backupRestore';
 import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 
 const INITIAL_BANKS: BankRecord[] = [
@@ -122,6 +123,7 @@ interface VaultPreviewState {
   movePrivateItemToFolder: (itemId: string, folderId: string | null) => void;
   clearSampleItems: () => void;
   restoreSampleItems: () => void;
+  applyRestoredVaultData: (data: RestoredVaultData) => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
   deleteVaultAndWipeData: () => void;
@@ -391,6 +393,15 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     setLegalAcceptedAt((prev) => prev ?? Date.now());
   }, []);
 
+  const applyRestoredVaultData = useCallback((data: RestoredVaultData) => {
+    setProfileName(data.profileName.trim() || 'Personal Vault');
+    setBanks(data.banks);
+    setIds(data.ids);
+    setLogins(data.logins);
+    setPrivateFolders(data.privateFolders);
+    setPrivateItems(data.privateItems);
+  }, []);
+
   const deleteVaultAndWipeData = useCallback(() => {
     void clearClipboardNow();
     setHasVault(false);
@@ -470,6 +481,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       movePrivateItemToFolder,
       clearSampleItems,
       restoreSampleItems,
+      applyRestoredVaultData,
       completeOnboarding: () => {
         setHasVault(true);
         setUnlocked(true);
@@ -549,6 +561,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       movePrivateItemToFolder,
       clearSampleItems,
       restoreSampleItems,
+      applyRestoredVaultData,
       setProfile,
       acceptLegalPolicies,
       deleteVaultAndWipeData,

@@ -10,18 +10,34 @@ import {
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { CaretRight, CloudArrowDown, CloudCheck, FileLock } from 'phosphor-react-native';
+import {
+  CaretRight,
+  CloudArrowDown,
+  CloudCheck,
+  CloudSlash,
+  FileLock,
+  ShieldCheck,
+} from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   InlineVerifyStatus,
   PinSlotRow,
+  StatusBanner,
   ToggleSwitch,
   TopHeader,
   VaultButton,
   VaultInput,
 } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
+import {
+  parseRestoreBackupFile,
+  RestoredVaultData,
+  validateRestorePinPair,
+} from '@/core/validation/backupRestore';
 import {
   parseRecoveryWordsInput,
   RestoreUnlockMode,
@@ -32,7 +48,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, typography } from '@/theme/tokens';
 
 type RestoreStep = 'source' | 'driveSnapshots' | 'unlock' | 'pin';
-type BackupSource = 'drive' | 'file';
+type BackupSource = 'drive' | 'file' | 'json';
 
 interface BackupOption {
   id: string;
@@ -45,10 +61,10 @@ const DRIVE_SNAPSHOTS: BackupOption[] = [
   { id: 'prev', title: 'Previous backup', meta: 'Nov 28, 4:15 PM · 1.3 MB' },
 ];
 
-const LOCAL_BACKUP_FILE: BackupOption = {
-  id: 'local',
-  title: 'fibbia-vault-2026-12-02.fibbia',
-  meta: 'On this phone · 1.4 MB',
+const DEMO_LOCAL_BACKUP: BackupOption = {
+  id: 'demo-local',
+  title: 'fibbia-vault-sample.fibbia',
+  meta: 'Sample encrypted archive · 1.4 MB',
 };
 
 export default function RestoreVaultScreen() {
@@ -61,21 +77,34 @@ export default function RestoreVaultScreen() {
     setMasterPassphrase,
     setVaultPin,
     setDriveConnected,
+    applyRestoredVaultData,
+    acceptLegalPolicies,
     completeOnboarding,
   } = useVaultPreview();
 
   const [step, setStep] = useState<RestoreStep>('source');
   const [source, setSource] = useState<BackupSource | null>(null);
   const [selectedBackup, setSelectedBackup] = useState<BackupOption | null>(null);
+  const [restoredData, setRestoredData] = useState<RestoredVaultData | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
 
+  // Google Drive empty-state preview toggle so users & testers can inspect "No backup found"
+  const [driveEmptySimulated, setDriveEmptySimulated] = useState(false);
+
+  // Encrypted archive credential unlock state
   const [unlockMode, setUnlockMode] = useState<RestoreUnlockMode>('passphrase');
   const [passphraseInput, setPassphraseInput] = useState('');
   const [wordsInput, setWordsInput] = useState('');
   const [wordsFocused, setWordsFocused] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [decrypting, setDecrypting] = useState(false);
+  const [lostKeysExpanded, setLostKeysExpanded] = useState(false);
 
+  // Two-step 6-digit PIN setup & confirm on the restored device
+  const [pinStage, setPinStage] = useState<'enter' | 'confirm'>('enter');
   const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
 
   const decryptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -85,18 +114,41 @@ export default function RestoreVaultScreen() {
     };
   }, []);
 
-  const stepNumber = step === 'pin' ? 3 : step === 'unlock' ? 2 : 1;
+  const totalSteps = source === 'json' ? 2 : 3;
+  const stepNumber =
+    step === 'pin'
+      ? totalSteps
+      : step === 'unlock'
+        ? 2
+        : 1;
   const wordCount = parseRecoveryWordsInput(wordsInput).length;
-  const pinValid = validateSinglePin(pin);
+  const pinCheck = validateRestorePinPair(pin, confirmPin);
+  const canOpenVault = pinStage === 'confirm' && pinCheck.valid;
+
+  const resetPinState = () => {
+    setPinStage('enter');
+    setPin('');
+    setConfirmPin('');
+    setPinError(null);
+  };
 
   const handleBack = () => {
     if (decrypting) return;
     if (step === 'pin') {
-      setStep('unlock');
+      if (pinStage === 'confirm') {
+        resetPinState();
+        return;
+      }
+      if (source === 'json') {
+        setStep('source');
+      } else {
+        setStep('unlock');
+      }
       return;
     }
     if (step === 'unlock') {
       setUnlockError(null);
+      setLostKeysExpanded(false);
       setStep(source === 'drive' ? 'driveSnapshots' : 'source');
       return;
     }
@@ -107,17 +159,86 @@ export default function RestoreVaultScreen() {
     router.back();
   };
 
-  const handlePickFile = () => {
+  const handleCreateNewVaultInstead = () => {
+    acceptLegalPolicies();
+    router.replace('/onboarding/passphrase');
+  };
+
+  const handlePickLocalFile = async () => {
+    setSourceError(null);
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'application/octet-stream', '*/*'],
+        multiple: false,
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets || res.assets.length === 0) {
+        return;
+      }
+
+      const asset = res.assets[0];
+      if (!asset) return;
+
+      let rawText = '';
+      try {
+        rawText = await new File(asset.uri).text();
+      } catch {
+        setSourceError('Could not read the selected file on this device.');
+        return;
+      }
+
+      const parsed = parseRestoreBackupFile(asset.name, rawText);
+      if (!parsed.ok) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        setSourceError(parsed.error);
+        return;
+      }
+
+      void Haptics.selectionAsync().catch(() => {});
+      resetPinState();
+      setUnlockError(null);
+
+      if (parsed.format === 'json-export' && parsed.data) {
+        setSource('json');
+        setRestoredData(parsed.data);
+        setSelectedBackup({
+          id: 'json-import',
+          title: asset.name,
+          meta: parsed.summaryText,
+        });
+        setStep('pin');
+        return;
+      }
+
+      setSource('file');
+      setRestoredData(null);
+      setSelectedBackup({
+        id: 'local-file',
+        title: asset.name,
+        meta: parsed.summaryText,
+      });
+      setStep('unlock');
+    } catch {
+      setSourceError('File picker could not open. Try again or create a new vault.');
+    }
+  };
+
+  const handleUseDemoBackup = () => {
+    setSourceError(null);
     setSource('file');
-    setSelectedBackup(LOCAL_BACKUP_FILE);
+    setRestoredData(null);
+    setSelectedBackup(DEMO_LOCAL_BACKUP);
     setUnlockError(null);
+    resetPinState();
     setStep('unlock');
   };
 
   const handlePickDriveSnapshot = (snapshot: BackupOption) => {
     setSource('drive');
+    setRestoredData(null);
     setSelectedBackup(snapshot);
     setUnlockError(null);
+    resetPinState();
     setStep('unlock');
   };
 
@@ -137,6 +258,7 @@ export default function RestoreVaultScreen() {
     const raw = unlockMode === 'passphrase' ? passphraseInput : wordsInput;
     const res = validateRestoreUnlock(unlockMode, raw);
     if (!res.valid) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       setUnlockError(res.error);
       return;
     }
@@ -146,13 +268,43 @@ export default function RestoreVaultScreen() {
     setDecrypting(true);
     decryptTimerRef.current = setTimeout(() => {
       setDecrypting(false);
+      resetPinState();
       setStep('pin');
     }, 260);
   };
 
+  const handlePrimaryPinInput = (next: string) => {
+    setPin(next);
+    setPinError(null);
+    if (next.length === 6 && validateSinglePin(next)) {
+      void Haptics.selectionAsync().catch(() => {});
+      setPinStage('confirm');
+    }
+  };
+
+  const handleConfirmPinInput = (next: string) => {
+    setConfirmPin(next);
+    if (next.length < 6) {
+      setPinError(null);
+      return;
+    }
+    const pair = validateRestorePinPair(pin, next);
+    if (!pair.valid) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      setPinError(pair.error);
+    } else {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setPinError(null);
+    }
+  };
+
   const handleFinishRestore = () => {
-    if (!pinValid) return;
-    setVaultPin(pin);
+    if (!canOpenVault) return;
+    if (restoredData) {
+      applyRestoredVaultData(restoredData);
+    }
+    acceptLegalPolicies();
+    setVaultPin(confirmPin);
     setDriveConnected(source === 'drive');
     completeOnboarding();
     router.replace('/(tabs)/banks');
@@ -163,13 +315,15 @@ export default function RestoreVaultScreen() {
     transform: [{ scale: pressed ? 0.985 : 1 }],
   });
 
+  const subtleBoxBg = isLight ? colors.bg.subtle : colors.bg.surface;
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg.canvas }]}>
       <TopHeader
         onBack={handleBack}
         rightElement={
           <Text style={[typography.caption, { color: colors.text.tertiary }]}>
-            {stepNumber} / 3
+            {stepNumber} / {totalSteps}
           </Text>
         }
       />
@@ -183,6 +337,7 @@ export default function RestoreVaultScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* STEP 1A: Backup Source & First-Timer Off-Ramp */}
           {step === 'source' ? (
             <>
               <View style={{ gap: spacing[2] }}>
@@ -190,14 +345,24 @@ export default function RestoreVaultScreen() {
                   Restore your vault
                 </Text>
                 <Text style={[typography.body, { color: colors.text.secondary }]}>
-                  Choose where your backup is stored.
+                  Fibbia doesn&apos;t use email accounts. Restore from Google Drive or a backup file exported earlier.
                 </Text>
               </View>
 
-              <View style={{ gap: spacing[3], marginTop: spacing[2] }}>
+              {sourceError ? (
+                <StatusBanner
+                  tone="danger"
+                  message={sourceError}
+                  actionLabel="Clear"
+                  onAction={() => setSourceError(null)}
+                />
+              ) : null}
+
+              <View style={{ gap: spacing[3] }}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
+                    setSourceError(null);
                     setSource('drive');
                     setStep('driveSnapshots');
                   }}
@@ -209,7 +374,7 @@ export default function RestoreVaultScreen() {
                       Google Drive
                     </Text>
                     <Text style={[typography.label, { color: colors.text.secondary }]}>
-                      Restore from your encrypted app folder
+                      Restore from your encrypted Fibbia app folder
                     </Text>
                   </View>
                   <CaretRight size={18} weight="bold" color={colors.text.tertiary} />
@@ -217,24 +382,52 @@ export default function RestoreVaultScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={handlePickFile}
+                  onPress={() => void handlePickLocalFile()}
                   style={({ pressed }) => [styles.sourceCard, renderSurfaceCardStyle(pressed)]}
                 >
                   <FileLock size={24} weight="regular" color={colors.icon.default} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                      Choose .fibbia file
+                      Choose .fibbia or .json file
                     </Text>
                     <Text style={[typography.label, { color: colors.text.secondary }]}>
-                      Open a backup saved on this phone
+                      Import a vault backup saved on this phone
                     </Text>
                   </View>
                   <CaretRight size={18} weight="bold" color={colors.text.tertiary} />
                 </Pressable>
               </View>
+
+              {/* First-timer / Never created a vault before card */}
+              <View style={[styles.firstTimerCard, { backgroundColor: subtleBoxBg }]}>
+                <View style={{ gap: spacing[1] }}>
+                  <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                    First time using Fibbia?
+                  </Text>
+                  <Text style={[typography.label, { color: colors.text.secondary }]}>
+                    If you haven&apos;t signed up or backed up a vault before, there&apos;s nothing to restore yet — create a fresh local vault in seconds.
+                  </Text>
+                </View>
+                <VaultButton
+                  label="Create a new vault instead"
+                  variant="secondary"
+                  onPress={handleCreateNewVaultInstead}
+                />
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleUseDemoBackup}
+                style={styles.demoLinkHit}
+              >
+                <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+                  Testing preview mode? Tap to load sample .fibbia archive
+                </Text>
+              </Pressable>
             </>
           ) : null}
 
+          {/* STEP 1B: Google Drive Snapshots OR No-Backup Empty State */}
           {step === 'driveSnapshots' ? (
             <>
               <View style={{ gap: spacing[2] }}>
@@ -242,38 +435,100 @@ export default function RestoreVaultScreen() {
                   Google Drive backups
                 </Text>
                 <Text style={[typography.body, { color: colors.text.secondary }]}>
-                  Choose which snapshot to open.
+                  {driveEmptySimulated
+                    ? 'We checked your Google Drive app folder for Fibbia backups.'
+                    : 'Choose which encrypted snapshot to restore.'}
                 </Text>
               </View>
 
-              <View style={{ gap: spacing[3], marginTop: spacing[2] }}>
-                {DRIVE_SNAPSHOTS.map((snap, index) => (
-                  <Pressable
-                    key={snap.id}
-                    accessibilityRole="button"
-                    onPress={() => handlePickDriveSnapshot(snap)}
-                    style={({ pressed }) => [styles.sourceCard, renderSurfaceCardStyle(pressed)]}
-                  >
-                    <CloudCheck
-                      size={22}
-                      weight={index === 0 ? 'fill' : 'regular'}
-                      color={index === 0 ? colors.icon.active : colors.icon.default}
+              {driveEmptySimulated ? (
+                <View style={[styles.emptyDriveCard, { backgroundColor: subtleBoxBg }]}>
+                  <View style={[styles.emptyIconCircle, { backgroundColor: colors.bg.surface }]}>
+                    <CloudSlash size={28} weight="regular" color={colors.text.brand} />
+                  </View>
+                  <View style={{ gap: spacing[1], alignItems: 'center' }}>
+                    <Text
+                      style={[
+                        typography.section,
+                        { color: colors.text.primary, textAlign: 'center' },
+                      ]}
+                    >
+                      No backup found on Drive
+                    </Text>
+                    <Text
+                      style={[
+                        typography.label,
+                        { color: colors.text.secondary, textAlign: 'center' },
+                      ]}
+                    >
+                      If this is your first time or backup was off on your previous phone, you won&apos;t see a cloud snapshot here.
+                    </Text>
+                  </View>
+
+                  <View style={{ width: '100%', gap: spacing[2] }}>
+                    <VaultButton
+                      label="Choose .fibbia / .json file instead"
+                      variant="primary"
+                      onPress={() => void handlePickLocalFile()}
                     />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                        {snap.title}
-                      </Text>
-                      <Text style={[typography.label, { color: colors.text.secondary }]}>
-                        {snap.meta}
-                      </Text>
-                    </View>
-                    <CaretRight size={18} weight="bold" color={colors.text.tertiary} />
+                    <VaultButton
+                      label="New to Fibbia? Create a vault"
+                      variant="secondary"
+                      onPress={handleCreateNewVaultInstead}
+                    />
+                    <VaultButton
+                      label="Check Drive again"
+                      variant="ghost"
+                      onPress={() => setDriveEmptySimulated(false)}
+                    />
+                  </View>
+                </View>
+              ) : (
+                <>
+                  <View style={{ gap: spacing[3] }}>
+                    {DRIVE_SNAPSHOTS.map((snap, index) => (
+                      <Pressable
+                        key={snap.id}
+                        accessibilityRole="button"
+                        onPress={() => handlePickDriveSnapshot(snap)}
+                        style={({ pressed }) => [
+                          styles.sourceCard,
+                          renderSurfaceCardStyle(pressed),
+                        ]}
+                      >
+                        <CloudCheck
+                          size={22}
+                          weight={index === 0 ? 'fill' : 'regular'}
+                          color={index === 0 ? colors.icon.active : colors.icon.default}
+                        />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                            {snap.title}
+                          </Text>
+                          <Text style={[typography.label, { color: colors.text.secondary }]}>
+                            {snap.meta}
+                          </Text>
+                        </View>
+                        <CaretRight size={18} weight="bold" color={colors.text.tertiary} />
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setDriveEmptySimulated(true)}
+                    style={styles.demoLinkHit}
+                  >
+                    <Text style={[typography.caption, { color: colors.text.brand }]}>
+                      Wrong Google account or testing no-backup state?
+                    </Text>
                   </Pressable>
-                ))}
-              </View>
+                </>
+              )}
             </>
           ) : null}
 
+          {/* STEP 2: Unlock Encrypted Backup (.fibbia / Drive) */}
           {step === 'unlock' && selectedBackup ? (
             <>
               <View style={{ gap: spacing[2] }}>
@@ -386,42 +641,117 @@ export default function RestoreVaultScreen() {
                 message={decrypting ? 'Verifying & decrypting backup...' : null}
               />
 
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => {
-                  if (decrypting) return;
-                  setUnlockMode(unlockMode === 'passphrase' ? 'recoveryKey' : 'passphrase');
-                  setUnlockError(null);
-                }}
-                style={styles.switchModeHit}
-              >
-                <Text style={[typography.label, { color: colors.text.brand }]}>
-                  {unlockMode === 'passphrase'
-                    ? 'Forgot passphrase? Use 12-word key'
-                    : 'Use passphrase instead'}
-                </Text>
-              </Pressable>
+              <View style={{ gap: spacing[3] }}>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    if (decrypting) return;
+                    setUnlockMode(unlockMode === 'passphrase' ? 'recoveryKey' : 'passphrase');
+                    setUnlockError(null);
+                  }}
+                  style={styles.switchModeHit}
+                >
+                  <Text style={[typography.label, { color: colors.text.brand }]}>
+                    {unlockMode === 'passphrase'
+                      ? 'Forgot passphrase? Use 12-word key'
+                      : 'Use passphrase instead'}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => setLostKeysExpanded((prev) => !prev)}
+                  style={styles.switchModeHit}
+                >
+                  <Text style={[typography.caption, { color: colors.text.secondary }]}>
+                    Don&apos;t have your passphrase or 12-word key?
+                  </Text>
+                </Pressable>
+
+                {lostKeysExpanded ? (
+                  <View style={[styles.firstTimerCard, { backgroundColor: subtleBoxBg }]}>
+                    <Text style={[typography.label, { color: colors.text.secondary }]}>
+                      Because Fibbia encrypts everything locally with zero server copies, encrypted backups cannot be opened without your passphrase or 12-word key.
+                    </Text>
+                    <VaultButton
+                      label="Start fresh · Create new vault"
+                      variant="secondary"
+                      onPress={handleCreateNewVaultInstead}
+                    />
+                  </View>
+                ) : null}
+              </View>
             </>
           ) : null}
 
+          {/* STEP 3: Confirm 6-Digit PIN on This Phone (+ Verified Summary for JSON imports) */}
           {step === 'pin' ? (
             <>
               <View style={{ gap: spacing[2] }}>
                 <Text style={[typography.display, { color: colors.text.primary }]}>
-                  Set a PIN for this phone
+                  {pinStage === 'enter'
+                    ? 'Set a PIN for this phone'
+                    : 'Confirm your vault PIN'}
                 </Text>
                 <Text style={[typography.body, { color: colors.text.secondary }]}>
-                  Choose a 6-digit PIN to unlock your restored vault.
+                  {pinStage === 'enter'
+                    ? 'Choose a 6-digit Login PIN for your restored vault.'
+                    : 'Re-enter your 6-digit PIN so you do not get locked out.'}
                 </Text>
               </View>
 
-              <View style={{ paddingTop: spacing[2] }}>
+              {restoredData ? (
+                <View style={[styles.verifiedBanner, { backgroundColor: colors.status.successBg }]}>
+                  <ShieldCheck size={20} weight="fill" color={colors.status.successInk} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[typography.bodyStrong, { color: colors.status.successInk }]}>
+                      Ready to restore {restoredData.profileName}
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.status.successInk }]}>
+                      {restoredData.summaryText}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={{ gap: spacing[3], paddingTop: spacing[1] }}>
                 <PinSlotRow
-                  value={pin}
-                  onChangeText={setPin}
-                  accessibilityLabel="6-digit Vault PIN"
+                  value={pinStage === 'enter' ? pin : confirmPin}
+                  error={Boolean(pinError)}
+                  onChangeText={
+                    pinStage === 'enter' ? handlePrimaryPinInput : handleConfirmPinInput
+                  }
+                  accessibilityLabel={
+                    pinStage === 'enter' ? '6-digit Vault PIN' : 'Confirm 6-digit Vault PIN'
+                  }
                 />
+
+                <InlineVerifyStatus
+                  status={
+                    pinError
+                      ? 'error'
+                      : canOpenVault
+                        ? 'success'
+                        : 'idle'
+                  }
+                  message={
+                    pinError ?? (canOpenVault ? 'PINs match — ready to open vault' : null)
+                  }
+                />
+
+                {pinStage === 'confirm' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={resetPinState}
+                    style={styles.switchModeHit}
+                  >
+                    <Text style={[typography.caption, { color: colors.text.brand }]}>
+                      Use a different PIN
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
 
               <Pressable
@@ -454,8 +784,8 @@ export default function RestoreVaultScreen() {
         {step === 'pin' ? (
           <View style={styles.ctaBar}>
             <VaultButton
-              label="Open vault"
-              disabled={!pinValid}
+              label="Open restored vault"
+              disabled={!canOpenVault}
               onPress={handleFinishRestore}
             />
           </View>
@@ -477,14 +807,32 @@ const styles = StyleSheet.create({
   },
   sourceCard: {
     borderRadius: radius.lg,
-    padding: spacing[4],
-    minHeight: 74,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[4],
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[3],
   },
-  switchModeHit: {
-    alignSelf: 'flex-start',
+  firstTimerCard: {
+    borderRadius: radius.lg,
+    padding: spacing[4],
+    gap: spacing[3],
+  },
+  emptyDriveCard: {
+    borderRadius: radius.xl,
+    padding: spacing[5],
+    alignItems: 'center',
+    gap: spacing[4],
+  },
+  emptyIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  demoLinkHit: {
+    alignItems: 'center',
     paddingVertical: spacing[1],
   },
   wordsBox: {
@@ -498,9 +846,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   pastePill: {
-    borderRadius: radius.full,
     paddingHorizontal: spacing[3],
     paddingVertical: 6,
+    borderRadius: radius.full,
+  },
+  switchModeHit: {
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+  },
+  verifiedBanner: {
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
   },
   toggleRow: {
     flexDirection: 'row',
