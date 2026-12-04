@@ -1,0 +1,33 @@
+name: Feature or Enhancement Proposal
+description: Propose an improvement aligned with Fibbia's offline-first, zero-telemetry architecture
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fibbia prioritizes **structured clarity, zero telemetry, and strict cryptographic isolation**.
+        Please verify your proposal does not introduce tracking SDKs, plaintext storage, or silent cloud access.
+  - type: textarea
+    id: problem_statement
+    attributes:
+      label: Problem Statement
+      description: What real friction or security/usability gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Design & Security Impact
+      description: Describe the UX flow, key/storage impact, and offline behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: release_target
+    attributes:
+      label: Target Phase
+      options:
+        - Phase 1 (Personal Core Vault MVP)
+        - Phase 2 (Public Store Readiness)
+        - Post-v1 Roadmap (e.g., OS Autofill, standalone Secure Notes)
+    validations:
+      required: true
