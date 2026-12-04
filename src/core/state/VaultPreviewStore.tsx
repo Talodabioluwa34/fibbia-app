@@ -79,6 +79,7 @@ interface VaultPreviewState {
   biometricsEnabled: boolean;
   hapticsEnabled: boolean;
   driveConnected: boolean;
+  legalAcceptedAt: number | null;
   viewMode: FolderViewMode;
   banks: BankRecord[];
   ids: IdRecord[];
@@ -95,6 +96,7 @@ interface VaultPreviewState {
   setPrivatePin: (pin: string) => void;
   setPrivateUnlocked: (unlocked: boolean) => void;
   setDriveConnected: (connected: boolean) => void;
+  acceptLegalPolicies: () => void;
   setViewMode: (mode: FolderViewMode) => void;
   addBank: (draft: BankDraft) => void;
   updateBank: (id: string, draft: BankDraft) => void;
@@ -122,6 +124,7 @@ interface VaultPreviewState {
   restoreSampleItems: () => void;
   completeOnboarding: () => void;
   resetDemoOnboarding: () => void;
+  deleteVaultAndWipeData: () => void;
   lockVault: () => void;
   unlockVault: () => void;
   copySensitiveWithAutoClear: (value: string, label: string) => Promise<void>;
@@ -143,6 +146,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [hapticsEnabled, setHapticsEnabled] = useState(true);
   const [driveConnected, setDriveConnected] = useState(false);
+  const [legalAcceptedAt, setLegalAcceptedAt] = useState<number | null>(null);
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
   const [logins, setLogins] = useState<LoginRecord[]>([]);
@@ -383,6 +387,32 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     setProfileAvatarUri(next.avatarUri);
   }, []);
 
+  const acceptLegalPolicies = useCallback(() => {
+    setLegalAcceptedAt((prev) => prev ?? Date.now());
+  }, []);
+
+  const deleteVaultAndWipeData = useCallback(() => {
+    void clearClipboardNow();
+    setHasVault(false);
+    setUnlocked(false);
+    setMasterPassphrase(null);
+    setVaultPin(null);
+    setPrivatePin(null);
+    setPrivateUnlocked(false);
+    setProfileName('Personal Vault');
+    setProfileAvatarUri(null);
+    setBiometricsEnabled(true);
+    setHapticsEnabled(true);
+    setDriveConnected(false);
+    setLegalAcceptedAt(null);
+    setViewMode('grid');
+    setBanks([]);
+    setIds([]);
+    setLogins([]);
+    setPrivateFolders([]);
+    setPrivateItems([]);
+  }, [clearClipboardNow]);
+
   const value = useMemo<VaultPreviewState>(
     () => ({
       hasVault,
@@ -397,6 +427,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       hapticsEnabled,
       driveConnected,
+      legalAcceptedAt,
       viewMode,
       banks,
       ids,
@@ -413,6 +444,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       setPrivatePin,
       setPrivateUnlocked,
       setDriveConnected,
+      acceptLegalPolicies,
       setViewMode,
       addBank,
       updateBank,
@@ -453,6 +485,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setProfileAvatarUri(null);
         setHapticsEnabled(true);
         setDriveConnected(false);
+        setLegalAcceptedAt(null);
         setViewMode('grid');
         setBanks(INITIAL_BANKS);
         setIds(INITIAL_IDS);
@@ -460,6 +493,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setPrivateFolders([]);
         setPrivateItems([]);
       },
+      deleteVaultAndWipeData,
       lockVault: () => {
         void clearClipboardNow();
         setPrivateUnlocked(false);
@@ -482,6 +516,7 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       biometricsEnabled,
       hapticsEnabled,
       driveConnected,
+      legalAcceptedAt,
       viewMode,
       banks,
       ids,
@@ -515,6 +550,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       clearSampleItems,
       restoreSampleItems,
       setProfile,
+      acceptLegalPolicies,
+      deleteVaultAndWipeData,
       clearClipboardNow,
       copySensitiveWithAutoClear,
     ],

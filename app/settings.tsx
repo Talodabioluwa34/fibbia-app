@@ -4,6 +4,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -19,17 +20,21 @@ import {
   Check,
   CloudCheck,
   CloudSlash,
+  DownloadSimple,
   Eye,
   EyeSlash,
   Fingerprint,
   Images,
+  Info,
   Key,
   LockKey,
   LockSimple,
   MoonStars,
   PencilSimple,
+  Scales,
+  Scroll as ScrollIcon,
+  ShareNetwork,
   ShieldCheck,
-  SignOut,
   SlidersHorizontal,
   SquaresFour,
   Sun,
@@ -41,6 +46,16 @@ import {
 } from 'phosphor-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  AboutFibbiaSheet,
+  buildAppPolicyShareMessage,
+  ChangePassphraseSheet,
+  ChangePinSheet,
+  DeleteVaultSheet,
+  DownloadDataSheet,
+  getAppVersion,
+  LegalDocumentSheet,
+} from '@/components/SettingsSheets';
+import {
   ActionPill,
   StatusBanner,
   ToggleSwitch,
@@ -48,6 +63,7 @@ import {
   VaultInput,
 } from '@/components/ui';
 import { useVaultPreview } from '@/core/state/VaultPreviewStore';
+import { APP_CREATOR } from '@/core/validation/legal';
 import { getBankInitials } from '@/core/validation/banks';
 import { useTheme } from '@/theme/ThemeContext';
 import { ColorModePreference, radius, spacing, typography } from '@/theme/tokens';
@@ -175,6 +191,10 @@ export default function SettingsScreen() {
     banks,
     ids,
     logins,
+    privateFolders,
+    privateItems,
+    masterPassphrase,
+    vaultPin,
     privatePin,
     recoveryWords,
     profileName,
@@ -182,16 +202,22 @@ export default function SettingsScreen() {
     biometricsEnabled,
     hapticsEnabled,
     driveConnected,
+    legalAcceptedAt,
     viewMode,
     setProfile,
     setBiometricsEnabled,
     setHapticsEnabled,
+    setMasterPassphrase,
+    setVaultPin,
+    setPrivatePin,
     setDriveConnected,
+    acceptLegalPolicies,
     setViewMode,
     clearSampleItems,
     restoreSampleItems,
     lockVault,
     resetDemoOnboarding,
+    deleteVaultAndWipeData,
     copySensitiveWithAutoClear,
     clipboardToast,
   } = useVaultPreview();
@@ -201,8 +227,20 @@ export default function SettingsScreen() {
   const [previewExpanded, setPreviewExpanded] = useState(false);
 
   const [activeSheet, setActiveSheet] = useState<
-    null | 'profile' | 'summary' | 'recovery' | 'privacy' | 'appearance' | 'resetConfirm'
+    | null
+    | 'profile'
+    | 'summary'
+    | 'recovery'
+    | 'privacy'
+    | 'appearance'
+    | 'about'
+    | 'changeVaultPin'
+    | 'changePrivatePin'
+    | 'changePassphrase'
+    | 'downloadData'
+    | 'deleteVault'
   >(null);
+  const [legalDocType, setLegalDocType] = useState<'privacy' | 'license' | null>(null);
 
   const [draftName, setDraftName] = useState(profileName);
   const [draftAvatar, setDraftAvatar] = useState<string | null>(profileAvatarUri);
@@ -218,13 +256,21 @@ export default function SettingsScreen() {
     return null;
   }
 
+  const appVersion = getAppVersion();
   const hasCustomName =
     profileName.trim().length > 0 && profileName.trim() !== 'Personal Vault';
   const initials = hasCustomName ? getBankInitials(profileName) : '';
-  const totalItems = banks.length + ids.length + logins.length;
+  const totalItems = banks.length + ids.length + logins.length + privateItems.length;
   const totalPhotos =
     banks.reduce((sum, b) => sum + (b.photos?.length ?? 0), 0) +
     ids.reduce((sum, i) => sum + (i.photos?.length ?? 0), 0);
+
+  const handleShareAppPolicy = () => {
+    triggerHaptic();
+    void Share.share({
+      message: buildAppPolicyShareMessage(appVersion),
+    }).catch(() => {});
+  };
 
   const hasAnyItems = totalItems > 0;
   const wordsCopied = clipboardToast === 'Recovery key copied';
@@ -466,13 +512,33 @@ export default function SettingsScreen() {
             onPress={() => void testAndToggleBiometrics()}
           />
           <SettingsRow
+            badgeColor="#2F6FED"
+            icon={<LockSimple size={16} weight="fill" color="#FFFFFF" />}
+            label="Change Login PIN"
+            valueText={vaultPin ? '6-digit PIN' : 'Set PIN'}
+            onPress={() => {
+              triggerHaptic();
+              setActiveSheet('changeVaultPin');
+            }}
+          />
+          <SettingsRow
+            badgeColor="#A17420"
+            icon={<Key size={16} weight="fill" color="#FFFFFF" />}
+            label="Change Master Passphrase"
+            valueText={masterPassphrase ? 'Configured' : 'Set phrase'}
+            onPress={() => {
+              triggerHaptic();
+              setActiveSheet('changePassphrase');
+            }}
+          />
+          <SettingsRow
             badgeColor="#E8590C"
             icon={<LockKey size={16} weight="fill" color="#FFFFFF" />}
-            label="Private Space PIN"
+            label="Change Private Space PIN"
             valueText={privatePin ? 'Configured' : 'Not set'}
             onPress={() => {
               triggerHaptic();
-              router.replace('/(tabs)/private');
+              setActiveSheet('changePrivatePin');
             }}
           />
           <SettingsRow
@@ -544,22 +610,74 @@ export default function SettingsScreen() {
           />
         </SettingsGroup>
 
-        {/* Group 4: Vault & Support */}
-        <SettingsGroup label="VAULT & SUPPORT">
+        {/* Group 4: Privacy, Data & Legal */}
+        <SettingsGroup label="PRIVACY, DATA & LEGAL">
+          <SettingsRow
+            badgeColor="#198754"
+            icon={<ShieldCheck size={16} weight="fill" color="#FFFFFF" />}
+            label="Privacy & Encryption"
+            valueText="On-device"
+            onPress={() => {
+              triggerHaptic();
+              setActiveSheet('privacy');
+            }}
+          />
+          <SettingsRow
+            badgeColor="#2B6CB0"
+            icon={<ScrollIcon size={16} weight="fill" color="#FFFFFF" />}
+            label="Privacy Policy"
+            valueText={legalAcceptedAt ? 'Agreed' : 'Agree needed'}
+            onPress={() => {
+              triggerHaptic();
+              setLegalDocType('privacy');
+            }}
+          />
+          <SettingsRow
+            badgeColor="#7C4DFF"
+            icon={<Scales size={16} weight="fill" color="#FFFFFF" />}
+            label="Terms & License"
+            valueText={legalAcceptedAt ? 'Proprietary' : 'Agree needed'}
+            onPress={() => {
+              triggerHaptic();
+              setLegalDocType('license');
+            }}
+          />
+          <SettingsRow
+            badgeColor="#D97706"
+            icon={<DownloadSimple size={16} weight="bold" color="#FFFFFF" />}
+            label="Download Personal Information"
+            valueText="JSON export"
+            onPress={() => {
+              triggerHaptic();
+              setActiveSheet('downloadData');
+            }}
+          />
+          <SettingsRow
+            badgeColor="#5C6270"
+            icon={<ShareNetwork size={16} weight="bold" color="#FFFFFF" />}
+            label="Share App & Policy"
+            isLast
+            onPress={handleShareAppPolicy}
+          />
+        </SettingsGroup>
+
+        {/* Group 5: About & Vault */}
+        <SettingsGroup label="ABOUT & VAULT">
+          <SettingsRow
+            badgeColor="#2F6FED"
+            icon={<Info size={16} weight="fill" color="#FFFFFF" />}
+            label="About Fibbia"
+            valueText={`v${appVersion} · ${APP_CREATOR}`}
+            onPress={() => {
+              triggerHaptic();
+              setActiveSheet('about');
+            }}
+          />
           <SettingsRow
             badgeColor="#FF8232"
             icon={<LockSimple size={16} weight="fill" color="#0A0A0B" />}
             label="Lock Vault Now"
             onPress={handleLockNow}
-          />
-          <SettingsRow
-            badgeColor="#198754"
-            icon={<ShieldCheck size={16} weight="fill" color="#FFFFFF" />}
-            label="Privacy & Encryption"
-            onPress={() => {
-              triggerHaptic();
-              setActiveSheet('privacy');
-            }}
           />
           <SettingsRow
             badgeColor="#6E6A63"
@@ -580,13 +698,13 @@ export default function SettingsScreen() {
           />
           <SettingsRow
             badgeColor="#C42B2B"
-            icon={<SignOut size={16} weight="bold" color="#FFFFFF" />}
-            label="Reset Vault"
+            icon={<Trash size={16} weight="bold" color="#FFFFFF" />}
+            label="Delete Vault & Wipe Data"
             danger
             isLast
             onPress={() => {
               triggerHaptic();
-              setActiveSheet('resetConfirm');
+              setActiveSheet('deleteVault');
             }}
           />
         </SettingsGroup>
@@ -609,7 +727,7 @@ export default function SettingsScreen() {
         ) : null}
 
         <Text style={[styles.versionFoot, typography.caption, { color: colors.text.tertiary }]}>
-          Fibbia Vault · Encrypted on-device
+          Fibbia Vault v{appVersion} · Built by {APP_CREATOR}
         </Text>
       </ScrollView>
 
@@ -808,6 +926,7 @@ export default function SettingsScreen() {
                 { label: 'Banks', count: banks.length },
                 { label: 'IDs', count: ids.length },
                 { label: 'Logins', count: logins.length },
+                { label: 'Private', count: privateItems.length },
                 { label: 'Scans', count: totalPhotos },
               ].map((stat) => (
                 <View
@@ -964,78 +1083,79 @@ export default function SettingsScreen() {
         </Pressable>
       </Modal>
 
-      {/* Centered Reset Vault Confirmation Dialog */}
-      <Modal
-        visible={activeSheet === 'resetConfirm'}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setActiveSheet(null)}
-      >
-        <Pressable
-          style={[styles.centeredScrim, { backgroundColor: colors.bg.scrim }]}
-          onPress={() => setActiveSheet(null)}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.confirmDialog,
-              { backgroundColor: colors.bg.surfaceElevated, boxShadow: elevation.sheet },
-            ]}
-          >
-            <View
-              style={[
-                styles.confirmIconWrap,
-                { backgroundColor: colors.status.dangerBg },
-              ]}
-            >
-              <Trash size={22} weight="regular" color={colors.status.dangerInk} />
-            </View>
+      <LegalDocumentSheet
+        visible={legalDocType !== null}
+        docType={legalDocType}
+        acceptedAt={legalAcceptedAt}
+        onAccept={acceptLegalPolicies}
+        onClose={() => setLegalDocType(null)}
+      />
 
-            <View style={{ gap: spacing[1], alignItems: 'center' }}>
-              <Text
-                style={[
-                  typography.section,
-                  { color: colors.text.primary, textAlign: 'center' },
-                ]}
-              >
-                Reset Fibbia Vault?
-              </Text>
-              <Text
-                style={[
-                  typography.label,
-                  { color: colors.text.secondary, textAlign: 'center' },
-                ]}
-              >
-                Clears your preview vault session and restarts onboarding from the beginning.
-              </Text>
-            </View>
+      <AboutFibbiaSheet
+        visible={activeSheet === 'about'}
+        onOpenPolicy={(docType) => setLegalDocType(docType)}
+        onSharePolicy={handleShareAppPolicy}
+        onClose={() => setActiveSheet(null)}
+      />
 
-            <View style={styles.confirmBtnRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setActiveSheet(null)}
-                style={[styles.confirmHalfBtn, { backgroundColor: colors.bg.subtle }]}
-              >
-                <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setActiveSheet(null);
-                  replaySplash();
-                }}
-                style={[styles.confirmHalfBtn, { backgroundColor: colors.status.dangerBg }]}
-              >
-                <Text style={[typography.bodyStrong, { color: colors.status.dangerInk }]}>
-                  Reset
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ChangePinSheet
+        visible={activeSheet === 'changeVaultPin' || activeSheet === 'changePrivatePin'}
+        mode={
+          activeSheet === 'changeVaultPin'
+            ? 'vault'
+            : activeSheet === 'changePrivatePin'
+              ? 'private'
+              : null
+        }
+        currentPin={activeSheet === 'changeVaultPin' ? vaultPin : privatePin}
+        otherPin={activeSheet === 'changeVaultPin' ? privatePin : vaultPin}
+        onSavePin={(nextPin) => {
+          if (activeSheet === 'changeVaultPin') {
+            setVaultPin(nextPin);
+            setBioBanner('Login PIN updated.');
+          } else {
+            setPrivatePin(nextPin);
+            setBioBanner('Private Space PIN updated.');
+          }
+        }}
+        onClose={() => setActiveSheet(null)}
+      />
+
+      <ChangePassphraseSheet
+        visible={activeSheet === 'changePassphrase'}
+        currentPassphrase={masterPassphrase}
+        onSavePassphrase={(nextPass) => {
+          setMasterPassphrase(nextPass);
+          setBioBanner('Master passphrase updated.');
+        }}
+        onClose={() => setActiveSheet(null)}
+      />
+
+      <DownloadDataSheet
+        visible={activeSheet === 'downloadData'}
+        vaultPin={vaultPin}
+        profileName={profileName}
+        driveConnected={driveConnected}
+        biometricsEnabled={biometricsEnabled}
+        legalAcceptedAt={legalAcceptedAt}
+        banks={banks}
+        ids={ids}
+        logins={logins}
+        privateFolders={privateFolders}
+        privateItems={privateItems}
+        onClose={() => setActiveSheet(null)}
+      />
+
+      <DeleteVaultSheet
+        visible={activeSheet === 'deleteVault'}
+        totalItems={totalItems}
+        onDownloadFirst={() => setActiveSheet('downloadData')}
+        onConfirmDelete={() => {
+          deleteVaultAndWipeData();
+          router.replace('/');
+        }}
+        onClose={() => setActiveSheet(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -1257,38 +1377,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-  },
-  centeredScrim: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing[6],
-  },
-  confirmDialog: {
-    width: '100%',
-    maxWidth: 320,
-    borderRadius: radius.xl,
-    padding: spacing[5],
-    alignItems: 'center',
-    gap: spacing[4],
-  },
-  confirmIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmBtnRow: {
-    width: '100%',
-    flexDirection: 'row',
-    gap: spacing[3],
-  },
-  confirmHalfBtn: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
