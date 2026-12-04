@@ -3,6 +3,12 @@ import * as Clipboard from 'expo-clipboard';
 import { BankDraft, BankRecord } from '@/core/validation/banks';
 import { IdDraft, IdRecord } from '@/core/validation/ids';
 import { LoginDraft, LoginRecord } from '@/core/validation/logins';
+import {
+  PrivateFolder,
+  PrivateFolderDraft,
+  PrivateItem,
+  PrivateItemDraft,
+} from '@/core/validation/privateFiles';
 import { generateDemoRecoveryWords } from '@/core/validation/onboarding';
 
 const INITIAL_BANKS: BankRecord[] = [
@@ -77,6 +83,8 @@ interface VaultPreviewState {
   banks: BankRecord[];
   ids: IdRecord[];
   logins: LoginRecord[];
+  privateFolders: PrivateFolder[];
+  privateItems: PrivateItem[];
   clipboardToast: string | null;
   clipboardSecondsLeft: number;
   setProfile: (next: { name: string; avatarUri: string | null }) => void;
@@ -101,6 +109,15 @@ interface VaultPreviewState {
   deleteLogin: (id: string) => void;
   togglePinLogin: (id: string) => void;
   toggleBackupCodeUsed: (loginId: string, codeId: string) => void;
+  addPrivateFolder: (draft: PrivateFolderDraft) => PrivateFolder;
+  updatePrivateFolder: (id: string, draft: PrivateFolderDraft) => void;
+  deletePrivateFolder: (id: string) => void;
+  togglePinPrivateFolder: (id: string) => void;
+  addPrivateItems: (drafts: PrivateItemDraft[]) => PrivateItem[];
+  updatePrivateItem: (id: string, draft: PrivateItemDraft) => void;
+  deletePrivateItem: (id: string) => void;
+  togglePinPrivateItem: (id: string) => void;
+  movePrivateItemToFolder: (itemId: string, folderId: string | null) => void;
   clearSampleItems: () => void;
   restoreSampleItems: () => void;
   completeOnboarding: () => void;
@@ -129,6 +146,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
   const [banks, setBanks] = useState<BankRecord[]>(INITIAL_BANKS);
   const [ids, setIds] = useState<IdRecord[]>(INITIAL_IDS);
   const [logins, setLogins] = useState<LoginRecord[]>([]);
+  const [privateFolders, setPrivateFolders] = useState<PrivateFolder[]>([]);
+  const [privateItems, setPrivateItems] = useState<PrivateItem[]>([]);
   const [viewMode, setViewMode] = useState<FolderViewMode>('grid');
 
   const [clipboardToast, setClipboardToast] = useState<string | null>(null);
@@ -255,10 +274,103 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
     );
   }, []);
 
+  const addPrivateFolder = useCallback((draft: PrivateFolderDraft): PrivateFolder => {
+    const now = Date.now();
+    const created: PrivateFolder = {
+      ...draft,
+      name: draft.name.trim() || 'Untitled folder',
+      id: `pfolder-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setPrivateFolders((prev) => [created, ...prev]);
+    return created;
+  }, []);
+
+  const updatePrivateFolder = useCallback((id: string, draft: PrivateFolderDraft) => {
+    const now = Date.now();
+    setPrivateFolders((prev) =>
+      prev.map((folder) =>
+        folder.id === id
+          ? {
+              ...folder,
+              ...draft,
+              name: draft.name.trim() || folder.name,
+              updatedAt: now,
+            }
+          : folder,
+      ),
+    );
+  }, []);
+
+  const deletePrivateFolder = useCallback((id: string) => {
+    const now = Date.now();
+    setPrivateFolders((prev) => prev.filter((folder) => folder.id !== id));
+    setPrivateItems((prev) =>
+      prev.map((item) =>
+        item.folderId === id ? { ...item, folderId: null, updatedAt: now } : item,
+      ),
+    );
+  }, []);
+
+  const togglePinPrivateFolder = useCallback((id: string) => {
+    const now = Date.now();
+    setPrivateFolders((prev) =>
+      prev.map((folder) =>
+        folder.id === id ? { ...folder, pinned: !folder.pinned, updatedAt: now } : folder,
+      ),
+    );
+  }, []);
+
+  const addPrivateItems = useCallback((drafts: PrivateItemDraft[]): PrivateItem[] => {
+    const now = Date.now();
+    const created = drafts.map((draft, index) => ({
+      ...draft,
+      id: `pitem-${now}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: now + index,
+      updatedAt: now + index,
+    }));
+    setPrivateItems((prev) => [...created, ...prev]);
+    return created;
+  }, []);
+
+  const updatePrivateItem = useCallback((id: string, draft: PrivateItemDraft) => {
+    const now = Date.now();
+    setPrivateItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, ...draft, id, updatedAt: now } : item,
+      ),
+    );
+  }, []);
+
+  const deletePrivateItem = useCallback((id: string) => {
+    setPrivateItems((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const togglePinPrivateItem = useCallback((id: string) => {
+    const now = Date.now();
+    setPrivateItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, pinned: !item.pinned, updatedAt: now } : item,
+      ),
+    );
+  }, []);
+
+  const movePrivateItemToFolder = useCallback((itemId: string, folderId: string | null) => {
+    const now = Date.now();
+    setPrivateItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId ? { ...item, folderId, updatedAt: now } : item,
+      ),
+    );
+  }, []);
+
   const clearSampleItems = useCallback(() => {
     setBanks([]);
     setIds([]);
     setLogins([]);
+    setPrivateFolders([]);
+    setPrivateItems([]);
   }, []);
 
   const restoreSampleItems = useCallback(() => {
@@ -289,6 +401,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       banks,
       ids,
       logins,
+      privateFolders,
+      privateItems,
       clipboardToast,
       clipboardSecondsLeft,
       setProfile,
@@ -313,6 +427,15 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       deleteLogin,
       togglePinLogin,
       toggleBackupCodeUsed,
+      addPrivateFolder,
+      updatePrivateFolder,
+      deletePrivateFolder,
+      togglePinPrivateFolder,
+      addPrivateItems,
+      updatePrivateItem,
+      deletePrivateItem,
+      togglePinPrivateItem,
+      movePrivateItemToFolder,
       clearSampleItems,
       restoreSampleItems,
       completeOnboarding: () => {
@@ -334,6 +457,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
         setBanks(INITIAL_BANKS);
         setIds(INITIAL_IDS);
         setLogins([]);
+        setPrivateFolders([]);
+        setPrivateItems([]);
       },
       lockVault: () => {
         void clearClipboardNow();
@@ -361,6 +486,8 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       banks,
       ids,
       logins,
+      privateFolders,
+      privateItems,
       clipboardToast,
       clipboardSecondsLeft,
       addBank,
@@ -376,6 +503,15 @@ export function VaultPreviewProvider({ children }: { children: React.ReactNode }
       deleteLogin,
       togglePinLogin,
       toggleBackupCodeUsed,
+      addPrivateFolder,
+      updatePrivateFolder,
+      deletePrivateFolder,
+      togglePinPrivateFolder,
+      addPrivateItems,
+      updatePrivateItem,
+      deletePrivateItem,
+      togglePinPrivateItem,
+      movePrivateItemToFolder,
       clearSampleItems,
       restoreSampleItems,
       setProfile,

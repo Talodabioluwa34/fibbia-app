@@ -69,6 +69,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Allow Fibbia to import card or ID photos from your library for scanning and cropping.',
       },
     ],
+    'expo-sharing',
+    [
+      'expo-audio',
+      {
+        microphonePermission:
+          'Allow Fibbia to record private voice memos encrypted inside your Private Space.',
+      },
+    ],
+    'expo-video',
     'expo-secure-store',
   ],
   experiments: {

@@ -217,7 +217,7 @@ export function BankFolderArtwork({ bank, variant = 'grid' }: BankFolderArtworkP
   );
 }
 
-interface FolderCardTileProps {
+export interface FolderCardTileProps {
   title: string;
   secondary: string;
   tint: BankTint;
@@ -229,7 +229,7 @@ interface FolderCardTileProps {
   onLongPress: () => void;
 }
 
-function FolderCardTile({
+export function FolderCardTile({
   title,
   secondary,
   tint,
